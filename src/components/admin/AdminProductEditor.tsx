@@ -461,7 +461,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 গ্যালারি / ফাইল থেকে ছবি বাছুন
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.gif,.avif,.svg,.ico,.jxl"
                   disabled={uploadingImage}
                   onChange={(e) => {
                     void handleImageUpload(e.currentTarget.files?.[0]);
@@ -474,7 +474,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 ক্যামেরা দিয়ে ছবি তুলুন
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.gif,.avif,.svg,.ico,.jxl"
                   capture="environment"
                   disabled={uploadingImage}
                   onChange={(e) => {
@@ -486,7 +486,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               </label>
             </div>
             <p className="text-[11px] text-[#9F8A90]">
-              ছবি স্বয়ংক্রিয়ভাবে WebP-তে রূপান্তরিত হবে এবং ৩০০ KB-এর মধ্যে সংকুচিত হবে।
+              JPG, PNG, HEIC, TIFF-সহ ছবির ফরম্যাট স্বয়ংক্রিয়ভাবে WebP-তে রূপান্তরিত হবে এবং ৩০০ KB-এর মধ্যে সংকুচিত হবে।
             </p>
             {uploadingImage && <p className="text-[11px] text-[#D8B47A]">R2-তে আপলোড হচ্ছে…</p>}
             {imageUploadError && <p className="text-[11px] text-[#F28C9A]">{imageUploadError}</p>}
@@ -508,7 +508,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               গ্যালারিতে ছবি আপলোড
               <input
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.gif,.avif,.svg,.ico,.jxl"
                 multiple
                 disabled={uploadingGalleryImages}
                 onChange={(e) => {
@@ -620,7 +620,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 গল্পের ছবি আপলোড
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.gif,.avif,.svg,.ico,.jxl"
                   multiple
                   disabled={uploadingStoryImages}
                   onChange={(e) => {

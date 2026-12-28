@@ -1244,7 +1244,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                       {label} · R2 upload
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.gif,.avif,.svg,.ico,.jxl"
                         disabled={siteImageUploading !== null}
                         onChange={(e) => {
                           const file = e.currentTarget.files?.[0];

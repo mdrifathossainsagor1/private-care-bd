@@ -343,7 +343,7 @@ export const AdminReviewsTab: React.FC = () => {
                   <label className="block font-semibold">ছবি / থাম্বনেইল নির্বাচন বা লিংক</label>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.gif,.avif,.svg,.ico,.jxl"
                     disabled={uploadingThumbnail}
                     onChange={(e) => {
                       void handleThumbnailUpload(e.currentTarget.files?.[0]);

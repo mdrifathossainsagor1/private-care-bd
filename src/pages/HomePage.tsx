@@ -72,7 +72,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           <ImageWithFallback
             src={siteSettings.heroImage}
             alt={`${siteSettings.brandName} প্রিমিয়াম কাপল ওয়েলনেস কালেকশন`}
-            className="w-full h-full object-cover object-top sm:object-center opacity-70"
+            className="w-full h-full object-contain opacity-70"
             loading="eager"
             decoding="sync"
             fetchPriority="high"
@@ -218,7 +218,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                     <ImageWithFallback
                       src={product.image}
                       alt={product.name}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="w-full h-full object-contain"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#181114]/65 via-transparent to-transparent" />
                   </div>
@@ -309,7 +309,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <ImageWithFallback
               src={siteSettings.discreetImage}
               alt="সম্পূর্ণ আনব্র্যান্ডেড ও গোপনীয় ডেলিভারি বক্স হাতে গ্রাহক"
-              className="w-full h-full object-cover object-top"
+              className="w-full h-full object-contain"
             />
           </div>
 
@@ -385,7 +385,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <ImageWithFallback
                 src={IMAGE_LIBRARY.coupleMoments}
                 alt="সুখী দম্পতির প্রশান্তিময় মুহূর্ত"
-                className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                className="w-full h-full object-contain"
               />
             </div>
             <div className="p-6">
@@ -405,7 +405,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <ImageWithFallback
                 src={IMAGE_LIBRARY.womanWellness}
                 alt="প্রাকৃতিক ও নিরাপদ বোটানিক্যাল ওয়েলনেস কেয়ার"
-                className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                className="w-full h-full object-contain"
               />
             </div>
             <div className="p-6">

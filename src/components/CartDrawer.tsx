@@ -142,7 +142,7 @@ export const CartDrawer: React.FC = () => {
                     <ImageWithFallback
                       src={item.image}
                       alt={item.productName}
-                      className="w-20 h-20 rounded-md object-cover bg-[#22181C] shrink-0"
+                      className="w-20 h-20 rounded-md object-contain bg-[#22181C] shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">

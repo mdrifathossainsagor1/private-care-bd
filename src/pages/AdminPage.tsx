@@ -849,7 +849,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   <ImageWithFallback
                     src={product.image}
                     alt={product.name}
-                    className="w-24 h-24 rounded-md object-cover shrink-0 bg-[#22181C]"
+                    className="w-24 h-24 rounded-md object-contain shrink-0 bg-[#22181C]"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
@@ -1244,7 +1244,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                       {label} · R2 upload
                       <input
                         type="file"
-                        accept="image/jpeg,image/png,image/webp"
+                        accept="image/*"
                         disabled={siteImageUploading !== null}
                         onChange={(e) => {
                           const file = e.currentTarget.files?.[0];

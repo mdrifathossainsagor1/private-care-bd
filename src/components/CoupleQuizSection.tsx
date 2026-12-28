@@ -128,7 +128,7 @@ export const CoupleQuizSection: React.FC<CoupleQuizSectionProps> = ({ onNavigate
               <ImageWithFallback
                 src={recommended.image}
                 alt={recommended.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             </div>
             <div className="md:col-span-7 space-y-3">

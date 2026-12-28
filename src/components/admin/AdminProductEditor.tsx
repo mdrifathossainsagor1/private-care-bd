@@ -84,8 +84,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
   const handleImageListUpload = async (
     files: FileList | null,
-    currentText: string,
-    maxImages: number,
     setText: React.Dispatch<React.SetStateAction<string>>,
     setUploading: React.Dispatch<React.SetStateAction<boolean>>,
     setUploadError: React.Dispatch<React.SetStateAction<string>>,
@@ -93,22 +91,15 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     if (!files?.length) return;
     const selectedFiles = Array.from(files);
     setUploadError('');
-    const existing = currentText.split('\n').map((url) => url.trim()).filter(Boolean);
-    const availableSlots = maxImages - existing.length;
-    if (availableSlots <= 0) {
-      setUploadError(`সর্বোচ্চ ${maxImages}টি ছবি যোগ করা যাবে।`);
-      return;
-    }
-
     setUploading(true);
     try {
-      const uploaded: string[] = [];
-      for (const file of selectedFiles.slice(0, availableSlots)) {
-        uploaded.push(await onUploadImage(file));
-      }
-      setText([...existing, ...uploaded].join('\n'));
-      if (selectedFiles.length > availableSlots) {
-        setUploadError(`সর্বোচ্চ ${maxImages}টি ছবি যোগ করা যাবে; অতিরিক্ত ছবি আপলোড করা হয়নি।`);
+      for (const file of selectedFiles) {
+        const url = await onUploadImage(file);
+        setText((previous) =>
+          [...previous.split('\n').map((imageUrl) => imageUrl.trim()).filter(Boolean), url].join(
+            '\n',
+          ),
+        );
       }
     } catch (uploadError) {
       setUploadError(
@@ -124,6 +115,8 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     field: keyof ProductVariant,
     value: string,
   ) => {
+    if (idx === 0 && field === 'price') setPrice(value);
+    if (idx === 0 && field === 'comparePrice') setComparePrice(value);
     setVariants((prev) =>
       prev.map((v, i) => {
         if (i !== idx) return v;
@@ -191,14 +184,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setError('ল্যান্ডিং পেজের প্রতিটি ছবির লাইনে সঠিক URL দিন।');
       return;
     }
-    if (rawGallery.length > 4) {
-      setError('প্রধান ছবিসহ সর্বোচ্চ ৫টি গ্যালারি ছবি রাখা যাবে।');
-      return;
-    }
-    if (rawStoryImages.length > 2) {
-      setError('ল্যান্ডিং পেজের জন্য সর্বোচ্চ ২টি ছবি রাখা যাবে।');
-      return;
-    }
     const finalSlug = toSlug(slug || englishSubtitle || cleanName) || `item-${Date.now().toString(36)}`;
 
     const benefits = benefitsText
@@ -236,13 +221,20 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       })
       .filter((f) => f.question && f.answer);
 
+    const baseComparePrice =
+      comparePrice.trim() && Number(comparePrice) > 0
+        ? Math.round(Number(comparePrice))
+        : undefined;
     const cleanVariants = variants
       .map((v, idx) => ({
         id: sanitizeText(v.id || `v-${idx}`, 40),
         label: sanitizeText(v.label || 'স্ট্যান্ডার্ড', 80),
-        price: Math.max(0, Math.round(Number(v.price) || basePrice)),
-        comparePrice:
-          v.comparePrice && v.comparePrice > 0 ? Math.round(Number(v.comparePrice)) : undefined,
+        price: idx === 0 ? basePrice : Math.max(0, Math.round(Number(v.price) || basePrice)),
+        comparePrice: idx === 0
+          ? baseComparePrice
+          : v.comparePrice && v.comparePrice > 0
+            ? Math.round(Number(v.comparePrice))
+            : undefined,
         stock: Math.max(0, Math.round(Number(v.stock) || 0)),
       }))
       .filter((v) => v.label);
@@ -254,15 +246,12 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       englishSubtitle: sanitizeText(englishSubtitle, 100) || 'Couple Wellness Edition',
       category: sanitizeText(category, 60) || 'ইন্টিমেট কেয়ার',
       price: basePrice,
-      comparePrice:
-        comparePrice.trim() && Number(comparePrice) > 0
-          ? Math.round(Number(comparePrice))
-          : undefined,
+      comparePrice: baseComparePrice,
       stock: Math.max(0, Math.round(Number(stock) || 0)),
       featured,
       active,
       image: cleanImage,
-      gallery: Array.from(new Set([cleanImage, ...galleryImages].filter(Boolean))).slice(0, 5),
+      gallery: Array.from(new Set([cleanImage, ...galleryImages].filter(Boolean))),
       storyImages,
       discreetLabel: sanitizeText(discreetLabel, 60) || 'Personal Care Item',
       shortTag: sanitizeText(shortTag, 40) || undefined,
@@ -364,13 +353,23 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">মূল্য (৳) *</label>
+              <label className="block text-xs font-semibold mb-1">মূল্য (৳) — প্রথম প্যাকের মূল্য *</label>
               <input
                 type="number"
                 required
                 min={1}
                 value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setPrice(value);
+                  setVariants((prev) =>
+                    prev.map((variant, idx) =>
+                      idx === 0
+                        ? { ...variant, price: Math.max(0, Number(value) || 0) }
+                        : variant,
+                    ),
+                  );
+                }}
                 className={`${fieldCls} h-10 font-mono`}
               />
             </div>
@@ -380,7 +379,21 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 type="number"
                 min={0}
                 value={comparePrice}
-                onChange={(e) => setComparePrice(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setComparePrice(value);
+                  setVariants((prev) =>
+                    prev.map((variant, idx) =>
+                      idx === 0
+                        ? {
+                            ...variant,
+                            comparePrice:
+                              value === '' ? undefined : Math.max(0, Number(value) || 0),
+                          }
+                        : variant,
+                    ),
+                  );
+                }}
                 className={`${fieldCls} h-10 font-mono`}
               />
             </div>
@@ -448,7 +461,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 গ্যালারি / ফাইল থেকে ছবি বাছুন
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   disabled={uploadingImage}
                   onChange={(e) => {
                     void handleImageUpload(e.currentTarget.files?.[0]);
@@ -461,7 +474,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 ক্যামেরা দিয়ে ছবি তুলুন
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   capture="environment"
                   disabled={uploadingImage}
                   onChange={(e) => {
@@ -472,7 +485,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 />
               </label>
             </div>
-            <p className="text-[11px] text-[#9F8A90]">JPG, PNG বা WebP · সর্বোচ্চ ৫ MB</p>
+            <p className="text-[11px] text-[#9F8A90]">
+              ছবি স্বয়ংক্রিয়ভাবে WebP-তে রূপান্তরিত হবে এবং ৩০০ KB-এর মধ্যে সংকুচিত হবে।
+            </p>
             {uploadingImage && <p className="text-[11px] text-[#D8B47A]">R2-তে আপলোড হচ্ছে…</p>}
             {imageUploadError && <p className="text-[11px] text-[#F28C9A]">{imageUploadError}</p>}
             <input
@@ -487,20 +502,18 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           <div className="space-y-2">
             <label className="block text-xs font-semibold">পণ্যের গ্যালারি ছবি</label>
             <p className="text-[11px] text-[#9F8A90]">
-              প্রতি লাইনে একটি ছবি URL দিন। প্রধান ছবিসহ সর্বোচ্চ ৫টি ছবি দেখাবে।
+              ছবি আপলোড সীমাহীন। প্রতি লাইনে একটি URL দিন; ছবির আসল অনুপাত বজায় থাকবে।
             </p>
             <label className="inline-flex items-center justify-center min-h-10 px-3 rounded-md border border-[#5B4650] bg-[#24191E] text-xs text-[#F6EFEF] cursor-pointer hover:border-[#D8B47A]">
               গ্যালারিতে ছবি আপলোড
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*"
                 multiple
                 disabled={uploadingGalleryImages}
                 onChange={(e) => {
                   void handleImageListUpload(
                     e.currentTarget.files,
-                    galleryText,
-                    4,
                     setGalleryText,
                     setUploadingGalleryImages,
                     setGalleryUploadError,
@@ -531,7 +544,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     key={`${url}-${idx}`}
                     src={url}
                     alt={`গ্যালারি ছবি ${idx + 1}`}
-                    className="aspect-square w-full rounded-md object-cover bg-[#22181C]"
+                    className="aspect-square w-full rounded-md object-contain bg-[#22181C]"
                   />
                 ))}
             </div>
@@ -601,20 +614,18 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
             <h3 className="text-xs font-semibold text-[#D8B47A]">ল্যান্ডিং পেজ কনটেন্ট</h3>
             <div className="space-y-2">
               <label className="block text-xs font-medium text-[#D4C3C7]">
-                ল্যান্ডিং পেজের গল্পের ছবি (প্রতি লাইনে URL, সর্বোচ্চ ২টি)
+                ল্যান্ডিং পেজের গল্পের ছবি (সীমাহীন, প্রতি লাইনে একটি URL)
               </label>
               <label className="inline-flex items-center justify-center min-h-10 px-3 rounded-md border border-[#5B4650] bg-[#24191E] text-xs text-[#F6EFEF] cursor-pointer hover:border-[#D8B47A]">
                 গল্পের ছবি আপলোড
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   multiple
                   disabled={uploadingStoryImages}
                   onChange={(e) => {
                     void handleImageListUpload(
                       e.currentTarget.files,
-                      storyImagesText,
-                      2,
                       setStoryImagesText,
                       setUploadingStoryImages,
                       setStoryUploadError,
@@ -643,7 +654,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     key={`${url}-${idx}`}
                     src={url}
                     alt={`গল্পের ছবি ${idx + 1}`}
-                    className="aspect-[4/3] w-full rounded-md object-cover bg-[#22181C]"
+                    className="aspect-[4/3] w-full rounded-md object-contain bg-[#22181C]"
                   />
                 ))}
               </div>

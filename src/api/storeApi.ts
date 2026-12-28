@@ -8,6 +8,7 @@ import {
   SiteSettings,
   StoreBackup,
 } from '../types';
+import { compressImageToWebp } from '../utils/imageCompression';
 
 export interface PublicStoreData {
   products: Product[];
@@ -115,8 +116,9 @@ export const storeApi = {
       body: JSON.stringify({ orderId, customerPhone }),
     }),
   uploadMedia: async (file: File) => {
+    const compressedFile = await compressImageToWebp(file);
     const form = new FormData();
-    form.set('file', file);
+    form.set('file', compressedFile);
     return request<{ url: string }>('/api/admin/media', {
       method: 'POST',
       body: form,

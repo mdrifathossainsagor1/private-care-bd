@@ -96,7 +96,7 @@ export const VerifiedReviewsSection: React.FC = () => {
                   <ImageWithFallback
                     src={rev.thumbnail}
                     alt={`${rev.coupleName} রিভিউ`}
-                    className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="w-full h-full object-contain"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
 
@@ -182,7 +182,7 @@ export const VerifiedReviewsSection: React.FC = () => {
               <ImageWithFallback
                 src={activeReview.thumbnail}
                 alt={activeReview.coupleName}
-                className="w-full h-full object-cover object-top"
+                className="w-full h-full object-contain"
               />
               {activeReview.mediaType === 'video' && (
                 <div className="absolute inset-0 bg-black/35 flex flex-col items-center justify-center text-white text-center px-6">

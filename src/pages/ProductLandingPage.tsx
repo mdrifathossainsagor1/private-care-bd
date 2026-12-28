@@ -160,11 +160,11 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Sticky Editorial Gallery */}
           <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-3">
-            <div className="aspect-[4/3] bg-[#22181C] rounded-2xl overflow-hidden border border-[#34252B]">
+            <div className="bg-[#22181C] rounded-2xl overflow-hidden border border-[#34252B]">
               <ImageWithFallback
                 src={gallery[selectedImage] || product.image}
                 alt={product.name}
-                className="w-full h-full object-cover"
+                className="block w-full h-auto max-h-[75vh] object-contain"
                 loading="eager"
                 decoding="sync"
                 fetchPriority="high"
@@ -187,7 +187,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
                     <ImageWithFallback
                       src={img}
                       alt={`${product.name} ${idx + 1}`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain bg-[#22181C]"
                     />
                   </button>
                 ))}
@@ -388,12 +388,12 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
               {storyImages.map((image, idx) => (
                 <div
                   key={`${image}-${idx}`}
-                  className="rounded-2xl overflow-hidden border border-[#34252B] bg-[#181114] aspect-[4/3]"
+                  className="flex items-center justify-center rounded-2xl border border-[#34252B] bg-[#181114]"
                 >
                   <ImageWithFallback
                     src={image}
                     alt={`${product.name} — ${idx + 1}`}
-                    className="w-full h-full object-cover object-top"
+                    className="block w-full h-auto max-h-[70vh] object-contain"
                   />
                 </div>
               ))}
@@ -544,7 +544,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
                     <ImageWithFallback
                       src={oi.image}
                       alt={oi.productName}
-                      className="w-16 h-16 rounded-md object-cover shrink-0 bg-[#22181C]"
+                      className="w-16 h-16 rounded-md object-contain shrink-0 bg-[#22181C]"
                     />
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-[#F6EFEF] leading-snug">

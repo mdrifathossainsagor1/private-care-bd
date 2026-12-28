@@ -343,7 +343,7 @@ export const AdminReviewsTab: React.FC = () => {
                   <label className="block font-semibold">ছবি / থাম্বনেইল নির্বাচন বা লিংক</label>
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/*"
                     disabled={uploadingThumbnail}
                     onChange={(e) => {
                       void handleThumbnailUpload(e.currentTarget.files?.[0]);
@@ -365,7 +365,7 @@ export const AdminReviewsTab: React.FC = () => {
                         }`}
                         title={opt.label}
                       >
-                        <img src={opt.url} alt={opt.label} className="w-full h-full object-cover" />
+                        <img src={opt.url} alt={opt.label} className="w-full h-full object-contain" />
                       </button>
                     ))}
                   </div>

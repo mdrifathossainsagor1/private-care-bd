@@ -2,6 +2,7 @@ import {
   DEFAULT_PAYMENT_SETTINGS,
   DEFAULT_PRODUCTS,
   DEFAULT_SITE_SETTINGS,
+  IMAGE_LIBRARY,
 } from '../../src/data/defaults';
 import type {
   Coupon,
@@ -51,6 +52,7 @@ interface R2Bucket {
     value: ArrayBuffer,
     options: { httpMetadata: { contentType: string; cacheControl: string } },
   ): Promise<unknown>;
+  delete(key: string): Promise<void>;
 }
 
 interface Env {
@@ -230,6 +232,108 @@ function putRecord(db: D1Database, kind: RecordKind, id: string, value: unknown)
       'INSERT INTO store_records (kind, id, payload, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(kind, id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at',
     )
     .bind(kind, id, JSON.stringify(value), new Date().toISOString());
+}
+
+function collectMediaKeys(value: unknown, origin: string): Set<string> {
+  const keys = new Set<string>();
+  const visit = (item: unknown) => {
+    if (typeof item === 'string') {
+      const key = mediaKeyFromUrl(item, origin);
+      if (key) keys.add(key);
+    } else if (Array.isArray(item)) {
+      item.forEach(visit);
+    } else if (item && typeof item === 'object') {
+      Object.values(item).forEach(visit);
+    }
+  };
+  visit(value);
+  return keys;
+}
+
+function mediaKeyFromUrl(value: unknown, origin: string): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value, origin);
+    if (url.origin !== origin || !url.pathname.startsWith('/api/media/')) return null;
+    const key = decodeURIComponent(url.pathname.slice('/api/media/'.length));
+    return MEDIA_KEY_PATTERN.test(key) && !key.includes('..') ? key : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearOrderImageReferences(
+  value: unknown,
+  keys: Set<string>,
+  origin: string,
+): { value: unknown; changed: boolean } {
+  if (Array.isArray(value)) {
+    let changed = false;
+    const items = value.map((item) => {
+      const result = clearOrderImageReferences(item, keys, origin);
+      changed ||= result.changed;
+      return result.value;
+    });
+    return { value: changed ? items : value, changed };
+  }
+  if (!value || typeof value !== 'object') return { value, changed: false };
+
+  let changed = false;
+  const cleaned = Object.fromEntries(
+    Object.entries(value).map(([key, item]) => {
+      if (key === 'image' && keys.has(mediaKeyFromUrl(item, origin) || '')) {
+        changed = true;
+        return [key, ''];
+      }
+      const result = clearOrderImageReferences(item, keys, origin);
+      changed ||= result.changed;
+      return [key, result.value];
+    }),
+  );
+  return { value: changed ? cleaned : value, changed };
+}
+
+async function collectStoredMediaKeys(db: D1Database, origin: string): Promise<Set<string>> {
+  const rows = await db
+    .prepare('SELECT payload FROM store_records')
+    .all<{ payload: string }>();
+  const keys = new Set<string>();
+  for (const row of rows.results) {
+    for (const key of collectMediaKeys(JSON.parse(row.payload), origin)) keys.add(key);
+  }
+  return keys;
+}
+
+async function deleteUnreferencedMedia(
+  db: D1Database,
+  media: R2Bucket,
+  candidates: Set<string>,
+  origin: string,
+): Promise<void> {
+  if (candidates.size === 0) return;
+  const rows = await db
+    .prepare("SELECT kind, payload FROM store_records WHERE kind != 'orders'")
+    .all<{ kind: RecordKind; payload: string }>();
+  const referenced = new Set<string>();
+  for (const row of rows.results) {
+    for (const key of collectMediaKeys(JSON.parse(row.payload), origin)) referenced.add(key);
+  }
+  for (const key of collectMediaKeys(IMAGE_LIBRARY, origin)) referenced.add(key);
+  const unused = new Set([...candidates].filter((key) => !referenced.has(key)));
+  if (unused.size === 0) return;
+
+  const orderRows = await db
+    .prepare("SELECT id, payload FROM store_records WHERE kind = 'orders'")
+    .all<{ id: string; payload: string }>();
+  const updates: D1Statement[] = [];
+  for (const row of orderRows.results) {
+    const result = clearOrderImageReferences(JSON.parse(row.payload), unused, origin);
+    if (result.changed) updates.push(putRecord(db, 'orders', row.id, result.value));
+  }
+  for (let index = 0; index < updates.length; index += 50) {
+    await db.batch(updates.slice(index, index + 50));
+  }
+  for (const key of unused) await media.delete(key);
 }
 
 async function ensureSeeded(db: D1Database): Promise<void> {
@@ -589,11 +693,17 @@ async function createOrder(request: Request, env: Env, db: D1Database): Promise<
   return json({ order });
 }
 
-async function handleBackup(request: Request, db: D1Database): Promise<Response> {
+async function handleBackup(
+  request: Request,
+  db: D1Database,
+  env: Env,
+  origin: string,
+): Promise<Response> {
   const body = (await readJson(request)) as Partial<StoreBackup> | null;
   if (!body || !Array.isArray(body.products) || !Array.isArray(body.orders)) {
     return error('ব্যাকআপ ফাইলটি সঠিক ফরম্যাটে নেই।');
   }
+  const oldMediaKeys = await collectStoredMediaKeys(db, origin);
   const statements: D1Statement[] = [
     db.prepare("DELETE FROM store_records WHERE kind != 'system'"),
     ...body.products.map((item) => putRecord(db, 'products', item.id, item)),
@@ -607,6 +717,7 @@ async function handleBackup(request: Request, db: D1Database): Promise<Response>
     ...(body.siteSettings ? [putRecord(db, 'siteSettings', 'global', body.siteSettings)] : []),
   ];
   await db.batch(statements);
+  await deleteUnreferencedMedia(db, env.MEDIA, oldMediaKeys, origin);
   return json({ ok: true });
 }
 
@@ -721,23 +832,27 @@ async function route(request: Request, env: Env): Promise<Response> {
       return json(await getAdminState(db));
     }
     if (pathname === '/api/admin/backup' && request.method === 'PUT') {
-      return handleBackup(request, db);
+      return handleBackup(request, db, env, new URL(request.url).origin);
     }
     if (pathname === '/api/admin/media' && request.method === 'POST') {
       const form = await request.formData();
       const file = form.get('file');
       if (!(file instanceof File)) return error('একটি ছবি নির্বাচন করুন।');
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        return error('শুধু JPEG, PNG বা WebP ছবি আপলোড করা যাবে।');
+      if (file.type !== 'image/webp' || !file.name.toLowerCase().endsWith('.webp')) {
+        return error('ছবিটি WebP ফরম্যাটে রূপান্তর করে আপলোড করুন।');
       }
-      if (file.size < 1 || file.size > 5 * 1024 * 1024) {
-        return error('ছবির আকার সর্বোচ্চ ৫ MB হতে পারবে।');
+      if (file.size < 1 || file.size > 300 * 1024) {
+        return error('WebP ছবির আকার সর্বোচ্চ ৩০০ KB হতে পারবে।');
       }
-      const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-      const key = `product-media/${crypto.randomUUID()}.${extension}`;
+      const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      const signatureText = String.fromCharCode(...signature);
+      if (!signatureText.startsWith('RIFF') || signatureText.slice(8, 12) !== 'WEBP') {
+        return error('আপলোড করা ফাইলটি সঠিক WebP ছবি নয়।');
+      }
+      const key = `product-media/${crypto.randomUUID()}.webp`;
       await env.MEDIA.put(key, await file.arrayBuffer(), {
         httpMetadata: {
-          contentType: file.type,
+          contentType: 'image/webp',
           cacheControl: 'public, max-age=31536000, immutable',
         },
       });
@@ -763,11 +878,21 @@ async function route(request: Request, env: Env): Promise<Response> {
         if (!value || typeof value !== 'object' || Array.isArray(value)) {
           return error('রেকর্ডের তথ্য সঠিক নয়।');
         }
+        const previousValue = await getRecord<unknown>(db, kind, id);
+        const previousMedia = collectMediaKeys(previousValue, new URL(request.url).origin);
+        const nextMedia = collectMediaKeys(value, new URL(request.url).origin);
+        const removedMedia = new Set(
+          [...previousMedia].filter((key) => !nextMedia.has(key)),
+        );
         await db.batch([putRecord(db, kind, id, value)]);
+        await deleteUnreferencedMedia(db, env.MEDIA, removedMedia, new URL(request.url).origin);
         return json({ ok: true });
       }
       if (request.method === 'DELETE') {
+        const previousValue = await getRecord<unknown>(db, kind, id);
+        const previousMedia = collectMediaKeys(previousValue, new URL(request.url).origin);
         await db.prepare('DELETE FROM store_records WHERE kind = ? AND id = ?').bind(kind, id).run();
+        await deleteUnreferencedMedia(db, env.MEDIA, previousMedia, new URL(request.url).origin);
         return json({ ok: true });
       }
     }

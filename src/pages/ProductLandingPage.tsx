@@ -16,7 +16,6 @@ import { IMAGE_LIBRARY } from '../data/defaults';
 import { Order, OrderItem, Product } from '../types';
 import { formatBDT } from '../utils/security';
 import { DiscreetBox3D } from '../components/DiscreetBox3D';
-import { BundleProgressBar } from '../components/BundleProgressBar';
 import { GoldSparkButton } from '../components/GoldSparkButton';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { OrderForm } from '../components/OrderForm';
@@ -32,20 +31,16 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
   onNavigate,
 }) => {
   const {
-    products,
     siteSettings,
     paymentSettings,
     addToCart,
-    computeBundleDiscount,
     reviews,
-    showToast,
   } = useStore();
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState(
     product.variants[0]?.id || 'default',
   );
   const [quantity, setQuantity] = useState(1);
-  const [selectedComboIds, setSelectedComboIds] = useState<string[]>([]);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
   const gallery = useMemo(() => {
@@ -97,50 +92,23 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         )
       : 0;
 
-  const companionProducts = useMemo(() => {
-    return products
-      .filter((p) => p.active && p.stock > 0 && p.id !== product.id && !p.isCombo)
-      .slice(0, 3);
-  }, [products, product.id]);
-
-  const toggleComboCompanion = (id: string) => {
-    setSelectedComboIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
-
-  const comboOrderItems: OrderItem[] = useMemo(() => {
-    const baseItem: OrderItem = {
-      productId: product.id,
-      productName: product.name,
-      discreetLabel: product.discreetLabel,
-      variantLabel: activeVariant.label,
-      price: activeVariant.price,
-      quantity,
-      image: product.image,
-    };
-    const extras: OrderItem[] = selectedComboIds
-      .map((id) => companionProducts.find((p) => p.id === id))
-      .filter((p): p is Product => Boolean(p))
-      .map((p) => {
-        const v = p.variants[0];
-        return {
-          productId: p.id,
-          productName: p.name,
-          discreetLabel: p.discreetLabel,
-          variantLabel: v?.label || 'স্ট্যান্ডার্ড',
-          price: v?.price ?? p.price,
-          quantity: 1,
-          image: p.image,
-        };
-      });
-    return [baseItem, ...extras];
-  }, [product, activeVariant, quantity, selectedComboIds, companionProducts]);
-
-  const orderItems = comboOrderItems;
-  const comboRawSubtotal = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const bundleResult = computeBundleDiscount(orderItems);
-  const comboNetTotal = Math.max(0, comboRawSubtotal - bundleResult.discountAmount);
+  const orderItems: OrderItem[] = useMemo(
+    () => [
+      {
+        productId: product.id,
+        productName: product.name,
+        discreetLabel: product.discreetLabel,
+        variantLabel: activeVariant.label,
+        price: activeVariant.price,
+        quantity,
+        image: product.image,
+      },
+    ],
+    [product, activeVariant, quantity],
+  );
+  const orderTotal = activeVariant.price * quantity;
+  const storyImages =
+    product.storyImages ?? [IMAGE_LIBRARY.coupleMoments, IMAGE_LIBRARY.womanWellness];
 
   const scrollToOrder = () => {
     const el = document.getElementById('express-order');
@@ -164,48 +132,8 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
     );
   };
 
-  const handleAddComboToBag = () => {
-    selectedComboIds.forEach((id) => {
-      const p = companionProducts.find((item) => item.id === id);
-      if (!p) return;
-      const v = p.variants[0];
-      addToCart(
-        {
-          productId: p.id,
-          variantId: v?.id || 'default',
-          variantLabel: v?.label || 'স্ট্যান্ডার্ড',
-          productName: p.name,
-          discreetLabel: p.discreetLabel,
-          price: v?.price ?? p.price,
-          image: p.image,
-          quantity: 1,
-          maxStock: v?.stock ?? p.stock,
-        },
-        false,
-      );
-    });
-    addToCart(
-      {
-        productId: product.id,
-        variantId: activeVariant.id,
-        variantLabel: activeVariant.label,
-        productName: product.name,
-        discreetLabel: product.discreetLabel,
-        price: activeVariant.price,
-        image: product.image,
-        quantity,
-        maxStock: activeVariant.stock || product.stock,
-      },
-      true,
-    );
-    showToast(
-      `কম্বো প্যাকেজ ব্যাগে যোগ হয়েছে (${orderItems.reduce((s, i) => s + i.quantity, 0)}টি পণ্য)`,
-    );
-  };
-
   const handleOrderComplete = (_order: Order) => {
     setQuantity(1);
-    setSelectedComboIds([]);
   };
 
   return (
@@ -302,38 +230,6 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
                 </div>
               )}
             </div>
-
-            {/* Included Combo Items Box (if this product is an Admin-created Combo Pack) */}
-            {product.isCombo && product.comboItems && product.comboItems.length > 0 && (
-              <div className="bg-[#181114] border border-[#2C5242] rounded-xl p-4 space-y-2">
-                <p className="text-xs font-semibold text-[#5CC899]">
-                  এই কম্বো প্যাকেজে যা যা থাকছে ({product.comboItems.length}টি পণ্য)
-                </p>
-                <ul className="space-y-1.5 text-xs text-[#D4C3C7]">
-                  {product.comboItems.map((ci) => (
-                    <li key={`${ci.productId}-${ci.productName}`} className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#5CC899] shrink-0" />
-                      <span>
-                        {ci.productName}{' '}
-                        <span className="font-mono text-[#D8B47A]">× {ci.quantity}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Dynamic Bundle Discount Progress Bar */}
-            <BundleProgressBar
-              totalUnits={bundleResult.totalUnits}
-              subtotal={comboRawSubtotal}
-              tier2Pct={paymentSettings.bundle2DiscountPct ?? 10}
-              tier3Pct={paymentSettings.bundle3DiscountPct ?? 15}
-              onQuickSetQty={(target) => {
-                const extraCount = selectedComboIds.length;
-                setQuantity(Math.max(1, target - extraCount));
-              }}
-            />
 
             {/* Price & Savings */}
             <div className="p-4 sm:p-5 bg-[#181114] border border-[#34252B] rounded-xl flex items-center justify-between gap-4 flex-wrap">
@@ -455,108 +351,6 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         </div>
       </section>
 
-      {/* Section 1.5: Build Your Own Couple Combo (Frequently Bought Together) */}
-      {companionProducts.length > 0 && (
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
-          <div className="bg-[#181114] border border-[#34252B] rounded-2xl p-5 sm:p-7">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-              <div>
-                <p className="text-xs font-medium text-[#D8B47A] mb-1">কাস্টম কম্বো অফার</p>
-                <h2 className="font-serif-bn text-xl sm:text-2xl font-semibold text-[#F6EFEF]">
-                  একসাথে কম্বো করে নিন, অতিরিক্ত ছাড় পান
-                </h2>
-                <p className="text-xs sm:text-sm text-[#D4C3C7] mt-1">
-                  নিচের যেকোনো পণ্য সিলেক্ট করলে একই গোপনীয় বক্সে আসবে এবং স্বয়ংক্রিয়ভাবে{' '}
-                  {paymentSettings.bundle2DiscountPct ?? 10}%–{paymentSettings.bundle3DiscountPct ?? 15}%
-                  বান্ডেল ছাড় যুক্ত হবে।
-                </p>
-              </div>
-              {bundleResult.discountAmount > 0 && (
-                <div className="text-left sm:text-right shrink-0">
-                  <p className="text-xs text-[#5CC899] font-semibold">
-                    {bundleResult.tierLabel} চালু হয়েছে
-                  </p>
-                  <p className="font-mono tabular-nums text-sm font-bold text-[#5CC899]">
-                    মোট সাশ্রয় {formatBDT(bundleResult.discountAmount)}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {companionProducts.map((comp) => {
-                const checked = selectedComboIds.includes(comp.id);
-                const compPrice = comp.variants[0]?.price ?? comp.price;
-                return (
-                  <label
-                    key={comp.id}
-                    className={`flex items-center gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer ${
-                      checked
-                        ? 'bg-[#26171E] border-[#D8B47A]'
-                        : 'bg-[#120C0E] border-[#34252B] hover:border-[#D8B47A]/45'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleComboCompanion(comp.id)}
-                      className="accent-[#D8B47A] w-4 h-4 shrink-0"
-                    />
-                    <ImageWithFallback
-                      src={comp.image}
-                      alt={comp.name}
-                      className="w-14 h-14 rounded-md object-cover bg-[#22181C] shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs sm:text-sm font-semibold text-[#F6EFEF] line-clamp-1">
-                        {comp.name}
-                      </p>
-                      <p className="text-[11px] text-[#9F8A90] mt-0.5">{comp.category}</p>
-                      <p className="font-mono tabular-nums text-xs font-semibold text-[#D8B47A] mt-1">
-                        +{formatBDT(compPrice)}
-                      </p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-[#34252B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <p className="text-xs text-[#9F8A90]">
-                  মোট নির্বাচিত: {bundleResult.totalUnits}টি পণ্য
-                </p>
-                <div className="flex items-baseline gap-2.5 mt-0.5">
-                  <span className="font-mono tabular-nums text-xl font-bold text-[#D8B47A]">
-                    {formatBDT(comboNetTotal)}
-                  </span>
-                  {bundleResult.discountAmount > 0 && (
-                    <span className="font-mono tabular-nums text-xs text-[#9F8A90] line-through">
-                      {formatBDT(comboRawSubtotal)}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleAddComboToBag}
-                  className="h-10 px-4 border border-[#D8B47A] text-[#D8B47A] hover:bg-[#D8B47A]/15 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  কম্বো ব্যাগে যোগ করুন
-                </button>
-                <GoldSparkButton
-                  onClick={scrollToOrder}
-                  className="h-10 px-5 bg-[#8F2644] hover:bg-[#6F1C34] border border-[#D8B47A]/40 text-white text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap"
-                >
-                  এই কম্বো অর্ডার করুন (অগ্রিম ৳০)
-                </GoldSparkButton>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* Section 2: Editorial Story & Numbered Benefits */}
       <section className="bg-[#150E11] border-y border-[#34252B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
@@ -589,22 +383,22 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
             ))}
           </div>
 
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-2xl overflow-hidden border border-[#34252B] bg-[#181114] aspect-[4/3]">
-              <ImageWithFallback
-                src={IMAGE_LIBRARY.coupleMoments}
-                alt="দম্পতিদের প্রশান্তিময় ও নিরাপদ মুহূর্ত"
-                className="w-full h-full object-cover object-top"
-              />
+          {storyImages.length > 0 && (
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+              {storyImages.map((image, idx) => (
+                <div
+                  key={`${image}-${idx}`}
+                  className="rounded-2xl overflow-hidden border border-[#34252B] bg-[#181114] aspect-[4/3]"
+                >
+                  <ImageWithFallback
+                    src={image}
+                    alt={`${product.name} — ${idx + 1}`}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+              ))}
             </div>
-            <div className="rounded-2xl overflow-hidden border border-[#34252B] bg-[#181114] aspect-[4/3]">
-              <ImageWithFallback
-                src={IMAGE_LIBRARY.womanWellness}
-                alt="প্রাকৃতিক ও কোমল স্কিন-ফ্রেন্ডলি ব্যবহারবিধি"
-                className="w-full h-full object-cover object-top"
-              />
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -765,15 +559,6 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
                 ))}
               </div>
 
-              {bundleResult.discountAmount > 0 && (
-                <div className="pt-3 border-t border-[#34252B] flex items-center justify-between text-xs text-[#5CC899] font-semibold">
-                  <span>{bundleResult.tierLabel}</span>
-                  <span className="font-mono tabular-nums">
-                    -{formatBDT(bundleResult.discountAmount)}
-                  </span>
-                </div>
-              )}
-
               <div className="pt-3 border-t border-[#34252B] flex items-center justify-between text-xs text-[#D4C3C7]">
                 <span>পার্সেল লেবেল (গোপনীয়)</span>
                 <span className="font-mono text-[#F6EFEF]">{product.discreetLabel}</span>
@@ -807,12 +592,10 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#150E11]/95 backdrop-blur-md border-t border-[#34252B] px-4 py-2.5 flex items-center justify-between gap-3">
         <div>
           <p className="font-mono tabular-nums text-base font-semibold text-[#D8B47A] leading-tight">
-            {formatBDT(comboNetTotal)}
+            {formatBDT(orderTotal)}
           </p>
           <p className="text-[11px] text-[#5CC899] leading-tight">
-            {bundleResult.discountPct > 0
-              ? `বান্ডেল -${bundleResult.discountPct}% · অগ্রিম ৳০`
-              : 'অগ্রিম ৳০ · COD'}
+            অগ্রিম ৳০ · COD
           </p>
         </div>
         <button

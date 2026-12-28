@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Lock, Plus, Sparkles, Tag, Trash2, Truck, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, Copy, Lock, Tag, Trash2, Truck, X } from 'lucide-react';
 import { BD_DISTRICTS } from '../data/defaults';
 import { useStore } from '../context/StoreContext';
 import { Order, OrderItem, PaymentMethod } from '../types';
 import { formatBDT, normalizeCouponCode } from '../utils/security';
-import { ImageWithFallback } from './ImageWithFallback';
 import { ZeroAdvanceBanner } from './ZeroAdvanceBanner';
 
 interface OrderFormProps {
@@ -21,12 +20,10 @@ export const OrderForm: React.FC<OrderFormProps> = ({
   submitLabel,
 }) => {
   const {
-    products,
     paymentSettings,
     savedProfile,
     clearSavedCustomerProfile,
     computeDeliveryCharge,
-    computeBundleDiscount,
     validateCoupon,
     placeOrder,
     showToast,
@@ -38,7 +35,6 @@ export const OrderForm: React.FC<OrderFormProps> = ({
   const [customerAddress, setCustomerAddress] = useState(savedProfile?.customerAddress || '');
   const [customerNote, setCustomerNote] = useState('');
   const [saveAddress, setSaveAddress] = useState(true);
-  const [addBump, setAddBump] = useState(false);
 
   const defaultMethod: PaymentMethod = paymentSettings.codEnabled
     ? 'cod'
@@ -77,39 +73,12 @@ export const OrderForm: React.FC<OrderFormProps> = ({
     }
   }, [paymentSettings, paymentMethod]);
 
-  // Pick a genuine catalog order-bump product not already in the current order
-  const bumpProduct = useMemo(() => {
-    const existingIds = new Set(items.map((i) => i.productId));
-    const candidates = products
-      .filter((p) => p.active && p.stock > 0 && !existingIds.has(p.id))
-      .sort((a, b) => a.price - b.price);
-    return candidates[0] || null;
-  }, [products, items]);
-
-  const effectiveItems: OrderItem[] = useMemo(() => {
-    if (!addBump || !bumpProduct) return items;
-    const defaultVariant = bumpProduct.variants[0];
-    const bumpItem: OrderItem = {
-      productId: bumpProduct.id,
-      productName: bumpProduct.name,
-      discreetLabel: bumpProduct.discreetLabel,
-      variantLabel: defaultVariant?.label || 'স্ট্যান্ডার্ড',
-      price: defaultVariant?.price ?? bumpProduct.price,
-      quantity: 1,
-      image: bumpProduct.image,
-    };
-    return [...items, bumpItem];
-  }, [items, addBump, bumpProduct]);
-
-  const subtotal = effectiveItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const bundleResult = computeBundleDiscount(effectiveItems);
-  const bundleDiscountAmount = bundleResult.discountAmount;
-  const afterBundleSubtotal = Math.max(0, subtotal - bundleDiscountAmount);
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const activeCouponCheck = appliedCouponCode
-    ? validateCoupon(appliedCouponCode, afterBundleSubtotal)
+    ? validateCoupon(appliedCouponCode, subtotal)
     : null;
   const discountAmount = activeCouponCheck?.ok ? activeCouponCheck.discountAmount || 0 : 0;
-  const discountedSubtotal = Math.max(0, afterBundleSubtotal - discountAmount);
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
   const deliveryCharge = computeDeliveryCharge(discountedSubtotal);
   const total = discountedSubtotal + deliveryCharge;
   const qualifiesFreeDelivery =
@@ -126,7 +95,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({
 
   const handleApplyCoupon = () => {
     setCouponError('');
-    const check = validateCoupon(couponInput, afterBundleSubtotal);
+    const check = validateCoupon(couponInput, subtotal);
     if (!check.ok || !check.coupon) {
       setCouponError(check.error || 'কুপন কোডটি সঠিক নয়।');
       return;
@@ -172,7 +141,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({
       district,
       deliveryZone: 'standard',
       customerNote,
-      items: effectiveItems,
+      items,
       paymentMethod,
       senderNumber: paymentMethod === 'cod' ? undefined : senderNumber,
       trxId: paymentMethod === 'cod' ? undefined : trxId,
@@ -194,16 +163,11 @@ export const OrderForm: React.FC<OrderFormProps> = ({
     setCustomerNote('');
     setSenderNumber('');
     setTrxId('');
-    setAddBump(false);
     setAppliedCouponCode(null);
     setCouponInput('');
     setCouponError('');
     if (onSuccess) onSuccess(res.order);
   };
-
-  const bumpPrice = bumpProduct
-    ? bumpProduct.variants[0]?.price ?? bumpProduct.price
-    : 0;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -338,52 +302,6 @@ export const OrderForm: React.FC<OrderFormProps> = ({
             className="w-full h-11 px-3.5 text-sm bg-[#120C0E] border border-[#34252B] rounded-md text-[#F6EFEF] placeholder:text-[#7E6A70] focus:outline-none focus:border-[#D8B47A] focus:ring-2 focus:ring-[#D8B47A]/20 transition-colors"
           />
         </div>
-      )}
-
-      {/* Order Bump Upsell Add-on */}
-      {bumpProduct && (
-        <label
-          className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer ${
-            addBump
-              ? 'bg-[#26161C] border-[#D8B47A]'
-              : 'bg-[#161013] border-[#34252B] hover:border-[#D8B47A]/55'
-          }`}
-        >
-          <input
-            type="checkbox"
-            checked={addBump}
-            onChange={(e) => setAddBump(e.target.checked)}
-            className="mt-1 accent-[#D8B47A] w-4 h-4 shrink-0"
-          />
-          <ImageWithFallback
-            src={bumpProduct.image}
-            alt={bumpProduct.name}
-            className="w-14 h-14 rounded-md object-cover bg-[#22181C] shrink-0"
-          />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#D8B47A]">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>দম্পতিদের পছন্দের অ্যাড-অন যোগ করুন</span>
-            </div>
-            <p className="text-xs sm:text-sm font-semibold text-[#F6EFEF] mt-0.5 line-clamp-1">
-              {bumpProduct.name}
-            </p>
-            <div className="mt-1 flex items-center gap-2 text-xs">
-              <span className="font-mono tabular-nums font-bold text-[#D8B47A]">
-                +{formatBDT(bumpPrice)}
-              </span>
-              {bumpProduct.comparePrice && bumpProduct.comparePrice > bumpPrice && (
-                <span className="font-mono tabular-nums line-through text-[#9F8A90]">
-                  {formatBDT(bumpProduct.comparePrice)}
-                </span>
-              )}
-              <span className="text-[11px] text-[#9F8A90] inline-flex items-center gap-0.5">
-                <Plus className="w-3 h-3" />
-                একই বক্সে আসবে
-              </span>
-            </div>
-          </div>
-        </label>
       )}
 
       {/* Payment Method Selection */}
@@ -625,18 +543,10 @@ export const OrderForm: React.FC<OrderFormProps> = ({
       <div className="pt-3 border-t border-[#34252B] space-y-2 text-sm">
         <div className="flex items-center justify-between text-[#D4C3C7]">
           <span>
-            সাবটোটাল ({effectiveItems.reduce((s, i) => s + i.quantity, 0)}টি পণ্য)
+            সাবটোটাল ({items.reduce((sum, item) => sum + item.quantity, 0)}টি পণ্য)
           </span>
           <span className="font-mono tabular-nums">{formatBDT(subtotal)}</span>
         </div>
-        {bundleDiscountAmount > 0 && (
-          <div className="flex items-center justify-between text-[#5CC899]">
-            <span>{bundleResult.tierLabel}</span>
-            <span className="font-mono tabular-nums font-medium">
-              -{formatBDT(bundleDiscountAmount)}
-            </span>
-          </div>
-        )}
         {discountAmount > 0 && appliedCouponCode && (
           <div className="flex items-center justify-between text-[#5CC899]">
             <span>ডিসকাউন্ট ({appliedCouponCode})</span>
@@ -675,7 +585,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({
 
       <button
         type="submit"
-        disabled={submitting || effectiveItems.length === 0}
+        disabled={submitting || items.length === 0}
         className="w-full h-12 px-5 bg-[#8F2644] hover:bg-[#6F1C34] border border-[#B03D5D]/40 disabled:opacity-50 text-white text-sm sm:text-base font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-[#8F2644]/25"
       >
         <span>

@@ -3,7 +3,6 @@ import { ArrowLeft, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { Order, OrderItem } from '../types';
 import { formatBDT } from '../utils/security';
-import { BundleProgressBar } from './BundleProgressBar';
 import { ImageWithFallback } from './ImageWithFallback';
 import { OrderForm } from './OrderForm';
 
@@ -18,7 +17,6 @@ export const CartDrawer: React.FC = () => {
     removeFromCart,
     clearCart,
     paymentSettings,
-    computeBundleDiscount,
   } = useStore();
 
   const [step, setStep] = useState<'cart' | 'checkout'>('cart');
@@ -50,11 +48,9 @@ export const CartDrawer: React.FC = () => {
     image: item.image,
   }));
 
-  const bundleResult = computeBundleDiscount(cart);
-  const netSubtotal = Math.max(0, cartSubtotal - bundleResult.discountAmount);
   const remainingForFree =
     paymentSettings.freeDeliveryThreshold > 0
-      ? Math.max(0, paymentSettings.freeDeliveryThreshold - netSubtotal)
+      ? Math.max(0, paymentSettings.freeDeliveryThreshold - cartSubtotal)
       : 0;
 
   const handleOrderSuccess = (_order: Order) => {
@@ -122,14 +118,6 @@ export const CartDrawer: React.FC = () => {
             </div>
           ) : step === 'cart' ? (
             <div className="space-y-4">
-              <BundleProgressBar
-                totalUnits={cartCount}
-                subtotal={cartSubtotal}
-                tier2Pct={paymentSettings.bundle2DiscountPct ?? 10}
-                tier3Pct={paymentSettings.bundle3DiscountPct ?? 15}
-                compact
-              />
-
               {paymentSettings.freeDeliveryThreshold > 0 && (
                 <div className="bg-[#181114] border border-[#34252B] rounded-md px-3.5 py-2.5 text-xs text-[#D4C3C7]">
                   {remainingForFree === 0 ? (
@@ -214,18 +202,10 @@ export const CartDrawer: React.FC = () => {
         {/* Sticky Cart Footer */}
         {cart.length > 0 && step === 'cart' && (
           <div className="p-5 bg-[#181114] border-t border-[#34252B] space-y-3">
-            {bundleResult.discountAmount > 0 && (
-              <div className="flex items-center justify-between text-xs text-[#5CC899]">
-                <span>{bundleResult.tierLabel}</span>
-                <span className="font-mono tabular-nums font-semibold">
-                  -{formatBDT(bundleResult.discountAmount)}
-                </span>
-              </div>
-            )}
             <div className="flex items-center justify-between text-sm">
               <span className="text-[#D4C3C7]">সাবটোটাল</span>
               <span className="font-mono tabular-nums font-semibold text-[#D8B47A]">
-                {formatBDT(netSubtotal)}
+                {formatBDT(cartSubtotal)}
               </span>
             </div>
             <p className="text-[11px] text-[#5CC899]">

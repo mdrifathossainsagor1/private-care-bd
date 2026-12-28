@@ -34,7 +34,7 @@ const QUESTIONS = [
     options: [
       { value: 'starter', label: '৳১,৫০০ এর নিচে' },
       { value: 'mid', label: '৳১,৫০০ – ৳৩,০০০' },
-      { value: 'bundle', label: '৳৩,০০০+ (ফ্রি ডেলিভারি বান্ডেল)' },
+      { value: 'premium', label: '৳৩,০০০+' },
     ],
   },
 ];
@@ -53,7 +53,7 @@ export const CoupleQuizSection: React.FC<CoupleQuizSectionProps> = ({ onNavigate
   };
 
   const getRecommendedSlug = () => {
-    if (answers.budget === 'bundle') return 'evening-calm-couple-bundle';
+    if (answers.budget === 'premium') return 'signature-couple-gift-box';
     if (answers.occasion === 'travel') return 'discreet-travel-essentials-kit';
     if (answers.goal === 'gift' || answers.occasion === 'special')
       return 'signature-couple-gift-box';
@@ -82,7 +82,7 @@ export const CoupleQuizSection: React.FC<CoupleQuizSectionProps> = ({ onNavigate
             কোন পণ্যটি আপনাদের জন্য সবচেয়ে মানানসই?
           </h2>
           <p className="text-sm text-[#D4C3C7] mt-1.5">
-            তিনটি সহজ প্রশ্নের উত্তর দিন, আমরা আপনাদের পছন্দের সাথে মিলিয়ে সেরা সেটটি সাজিয়ে দেব।
+            তিনটি সহজ প্রশ্নের উত্তর দিন, আমরা আপনাদের পছন্দের সাথে মিলিয়ে উপযুক্ত পণ্যটি বেছে দিতে সাহায্য করব।
           </p>
         </div>
 

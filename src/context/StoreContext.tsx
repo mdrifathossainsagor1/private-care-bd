@@ -103,13 +103,6 @@ export interface CouponValidationResult {
   discountAmount?: number;
 }
 
-export interface BundleDiscountResult {
-  totalUnits: number;
-  discountPct: number;
-  discountAmount: number;
-  tierLabel: string;
-}
-
 interface StoreContextValue {
   isLoading: boolean;
   loadError: string;
@@ -140,9 +133,8 @@ interface StoreContextValue {
   // Profile
   saveCustomerProfile: (profile: SavedCustomerProfile) => void;
   clearSavedCustomerProfile: () => void;
-  // Delivery, Bundle & Coupon
+  // Delivery & Coupon
   computeDeliveryCharge: (subtotal: number) => number;
-  computeBundleDiscount: (items: { price: number; quantity: number }[]) => BundleDiscountResult;
   validateCoupon: (code: string, subtotal: number) => CouponValidationResult;
   // Orders & Reviews
   placeOrder: (payload: PlaceOrderPayload) => Promise<PlaceOrderResult>;
@@ -418,39 +410,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return paymentSettings.courierCharge;
     },
     [paymentSettings],
-  );
-
-  const computeBundleDiscount = useCallback(
-    (items: { price: number; quantity: number }[]): BundleDiscountResult => {
-      const totalUnits = items.reduce((sum, i) => sum + Math.max(0, i.quantity), 0);
-      const subtotal = items.reduce((sum, i) => sum + i.price * Math.max(0, i.quantity), 0);
-      const tier2 = Math.max(0, Math.min(50, paymentSettings.bundle2DiscountPct ?? 10));
-      const tier3 = Math.max(tier2, Math.min(60, paymentSettings.bundle3DiscountPct ?? 15));
-
-      if (totalUnits >= 3 && tier3 > 0) {
-        return {
-          totalUnits,
-          discountPct: tier3,
-          discountAmount: Math.round((subtotal * tier3) / 100),
-          tierLabel: `বান্ডেল ৩+ (${tier3}%)`,
-        };
-      }
-      if (totalUnits >= 2 && tier2 > 0) {
-        return {
-          totalUnits,
-          discountPct: tier2,
-          discountAmount: Math.round((subtotal * tier2) / 100),
-          tierLabel: `কম্বো ২+ (${tier2}%)`,
-        };
-      }
-      return {
-        totalUnits,
-        discountPct: 0,
-        discountAmount: 0,
-        tierLabel: '',
-      };
-    },
-    [paymentSettings.bundle2DiscountPct, paymentSettings.bundle3DiscountPct],
   );
 
   const validateCoupon = useCallback(
@@ -1092,7 +1051,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         saveCustomerProfile,
         clearSavedCustomerProfile,
         computeDeliveryCharge,
-        computeBundleDiscount,
         validateCoupon,
         placeOrder,
         trackOrder,

@@ -30,21 +30,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
   const activeProducts = useMemo(() => products.filter((p) => p.active), [products]);
 
-  const hasCombos = useMemo(
-    () => activeProducts.some((p) => p.isCombo || (p.comboItems && p.comboItems.length > 0)),
-    [activeProducts],
-  );
-
   const categories = useMemo(() => {
     const unique = Array.from(new Set(activeProducts.map((p) => p.category)));
-    return hasCombos ? ['সব', 'কম্বো প্যাক', ...unique] : ['সব', ...unique];
-  }, [activeProducts, hasCombos]);
+    return ['সব', ...unique];
+  }, [activeProducts]);
 
   const filteredProducts = useMemo(() => {
     if (selectedCategory === 'সব') return activeProducts;
-    if (selectedCategory === 'কম্বো প্যাক') {
-      return activeProducts.filter((p) => p.isCombo || (p.comboItems && p.comboItems.length > 0));
-    }
     return activeProducts.filter((p) => p.category === selectedCategory);
   }, [activeProducts, selectedCategory]);
 
@@ -234,14 +226,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   <div className="p-5 flex-1 flex flex-col">
                     <div className="flex items-center gap-2 text-xs text-[#9F8A90]">
                       <span>{product.category}</span>
-                      {product.isCombo && product.comboItems && product.comboItems.length > 0 ? (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-[#5CC899] font-medium">
-                            কম্বো ({product.comboItems.length}টি পণ্য)
-                          </span>
-                        </>
-                      ) : product.shortTag ? (
+                      {product.shortTag ? (
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="text-[#D8B47A] font-medium">{product.shortTag}</span>

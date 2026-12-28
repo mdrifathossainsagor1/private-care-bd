@@ -861,11 +861,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                       </span>
                     </div>
                     <p className="text-[11px] text-[#9F8A90] mt-0.5 truncate">
-                      {product.category}
-                      {product.isCombo && product.comboItems?.length
-                        ? ` · কম্বো (${product.comboItems.length}টি পণ্য)`
-                        : ''}{' '}
-                      · লেবেল: {product.discreetLabel}
+                      {product.category} · লেবেল: {product.discreetLabel}
                     </p>
 
                     {/* Quick Inventory Restock Controls */}
@@ -1163,42 +1159,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     setPaymentDraft({
                       ...paymentDraft,
                       freeDeliveryThreshold: Math.max(0, Number(e.target.value) || 0),
-                    })
-                  }
-                  className={`${inputCls} h-10 font-mono text-sm`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  ২+ পণ্য বান্ডেল ছাড় (%)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={50}
-                  value={paymentDraft.bundle2DiscountPct ?? 10}
-                  onChange={(e) =>
-                    setPaymentDraft({
-                      ...paymentDraft,
-                      bundle2DiscountPct: Math.max(0, Math.min(50, Number(e.target.value) || 0)),
-                    })
-                  }
-                  className={`${inputCls} h-10 font-mono text-sm`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  ৩+ পণ্য বান্ডেল ছাড় (%)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={60}
-                  value={paymentDraft.bundle3DiscountPct ?? 15}
-                  onChange={(e) =>
-                    setPaymentDraft({
-                      ...paymentDraft,
-                      bundle3DiscountPct: Math.max(0, Math.min(60, Number(e.target.value) || 0)),
                     })
                   }
                   className={`${inputCls} h-10 font-mono text-sm`}
@@ -1688,7 +1648,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       {(creatingProduct || editingProduct) && (
         <AdminProductEditor
           initial={editingProduct}
-          allProducts={products}
           onUploadImage={uploadProductImage}
           onSave={(product) => {
             saveProduct(product);

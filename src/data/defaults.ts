@@ -35,8 +35,6 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   nagadAccountType: 'Personal',
   courierCharge: 120,
   freeDeliveryThreshold: 3000,
-  bundle2DiscountPct: 10,
-  bundle3DiscountPct: 15,
   codPromiseTitle: '১ টাকাও অগ্রিম দেওয়া লাগবে না — পণ্য হাতে পেয়ে তারপর টাকা দিবেন',
   codPromiseBody:
     'আমাদের প্রতিটি অর্ডারে সম্পূর্ণ ক্যাশ অন ডেলিভারি সুবিধা রয়েছে। আগে ১ টাকাও অগ্রিম দেওয়া লাগবে না—পণ্য হাতে পেয়ে সিল ও প্যাকেজিং ভালোভাবে দেখে তারপর ডেলিভারি ম্যানের কাছে মূল্য পরিশোধ করবেন।',
@@ -152,7 +150,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     variants: [
       { id: 'v-50', label: '৫০ মিলি (ট্রায়াল সাইজ)', price: 1290, comparePrice: 1750, stock: 22 },
       { id: 'v-100', label: '১০০ মিলি (রেগুলার বোটল)', price: 1990, comparePrice: 2600, stock: 15 },
-      { id: 'v-combo', label: 'ডুও কাপল প্যাক (১০০ মিলি × ২)', price: 3490, comparePrice: 4800, stock: 5 },
+      { id: 'v-duo', label: 'ডুও কাপল প্যাক (১০০ মিলি × ২)', price: 3490, comparePrice: 4800, stock: 5 },
     ],
     reviews: [],
     faqs: [
@@ -393,7 +391,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
   {
     id: 'pcb-05',
     slug: 'evening-calm-couple-bundle',
-    name: 'Evening Calm কমপ্লিট বান্ডেল',
+    name: 'Evening Calm কমপ্লিট ওয়েলনেস সেট',
     englishSubtitle: 'Oil + Serum + Candle Trio',
     category: 'কাপল গিফট সেট',
     price: 3150,
@@ -406,17 +404,17 @@ export const DEFAULT_PRODUCTS: Product[] = [
     discreetLabel: 'Wellness Gift Set',
     shortTag: 'ফ্রি ডেলিভারি',
     shortDescription:
-      'আমাদের সেরা তিনটি প্রোডাক্ট একসাথে বিশেষ সাশ্রয়ী দামে—Velvet Touch অয়েল, Pure Balance জেল ও Warm Jasmine ক্যান্ডেল।',
-    heroHeadline: 'সেরা তিনটি প্রোডাক্ট একসাথে—বিশেষ সাশ্রয়ী দামে ও ফ্রি ডেলিভারিতে',
+      'Velvet Touch অয়েল, Pure Balance জেল ও Warm Jasmine ক্যান্ডেলসহ একটি পূর্ণাঙ্গ কাপল ওয়েলনেস সেট।',
+    heroHeadline: 'একটি সেটে প্রিমিয়াম কাপল ওয়েলনেসের যত্ন',
     heroSubheadline:
-      'যারা প্রথমবার Private Care BD থেকে অর্ডার করছেন বা পূর্ণাঙ্গ কাপল ওয়েলনেস এক্সপেরিয়েন্স চান, তাদের জন্য এটিই সবচেয়ে জনপ্রিয় কম্বো সেট।',
-    storyTitle: 'এক অর্ডারেই ১,৫০০ টাকা সাশ্রয় ও সারাদেশে ফ্রি হোম ডেলিভারি',
+      'যারা পূর্ণাঙ্গ কাপল ওয়েলনেস এক্সপেরিয়েন্স চান, তাদের জন্য বাছাইকৃত পণ্যের এই সেট।',
+    storyTitle: 'একটি সেটে আরামদায়ক ওয়েলনেস রিচুয়াল',
     storyBody:
-      'আমাদের প্রতিটি সিগনেচার প্রোডাক্ট একে অপরের পরিপূরক হিসেবে তৈরি। Evening Calm বান্ডেলে আপনি পাচ্ছেন প্রশান্তিময় সুবাসের ক্যান্ডেল, দীর্ঘস্থায়ী ম্যাসাজ অয়েল ও নিরাপদ pH-ব্যালান্সড কেয়ার জেল—সম্পূর্ণ গোপনীয় বক্সে, আগে একটাকাও অগ্রিম ছাড়াই।',
+      'Evening Calm সেটে রয়েছে প্রশান্তিময় সুবাসের ক্যান্ডেল, দীর্ঘস্থায়ী ম্যাসাজ অয়েল ও নিরাপদ pH-ব্যালান্সড কেয়ার জেল—সম্পূর্ণ গোপনীয় বক্সে, আগে একটাকাও অগ্রিম ছাড়াই।',
     benefits: [
       {
-        title: 'সর্বোচ্চ সাশ্রয়ী কম্বো মূল্য',
-        description: 'আলাদাভাবে কেনার তুলনায় সরাসরি ১,৫০০ টাকা সাশ্রয় এবং ফ্রি ডেলিভারি।',
+        title: 'বাছাইকৃত ওয়েলনেস পণ্যের সেট',
+        description: 'সুবাস, ম্যাসাজ ও কমফোর্ট কেয়ারের জন্য নির্বাচিত পণ্য।',
       },
       {
         title: 'পূর্ণাঙ্গ কাপল রিচুয়াল',
@@ -442,25 +440,19 @@ export const DEFAULT_PRODUCTS: Product[] = [
       'প্রয়োজনে Pure Balance জেল ব্যবহার করে কমফোর্ট নিশ্চিত করুন।',
     ],
     variants: [
-      { id: 'v-standard', label: 'স্ট্যান্ডার্ড ট্রায়ো বান্ডেল (ফ্রি ডেলিভারি)', price: 3150, comparePrice: 4650, stock: 10 },
+      { id: 'v-standard', label: 'স্ট্যান্ডার্ড ওয়েলনেস সেট', price: 3150, comparePrice: 4650, stock: 10 },
       { id: 'v-grand', label: 'গ্র্যান্ড ভেলভেট প্যাক (ডাবল সাইজ)', price: 4850, comparePrice: 6800, stock: 5 },
     ],
     reviews: [],
     faqs: [
       {
-        question: 'এই বান্ডেলে কি ডেলিভারি চার্জ ফ্রি?',
+        question: 'এই সেটে কি ডেলিভারি চার্জ ফ্রি?',
         answer: 'হ্যাঁ, ৩,০০০ টাকার বেশি অর্ডারে সারাদেশে সম্পূর্ণ ফ্রি হোম ডেলিভারি পাবেন।',
       },
     ],
-    seoTitle: 'Evening Calm কমপ্লিট কাপল বান্ডেল | Private Care BD',
+    seoTitle: 'Evening Calm কমপ্লিট ওয়েলনেস সেট | Private Care BD',
     seoDescription:
-      'তিনটি প্রিমিয়াম কাপল ওয়েলনেস পণ্য একসাথে বিশেষ দামে। ফ্রি ডেলিভারি, ১০০% গোপনীয় প্যাকেজিং ও অগ্রিম ০ টাকা।',
-    isCombo: true,
-    comboItems: [
-      { productId: 'pcb-01', productName: 'Velvet Touch বোটানিক্যাল ম্যাসাজ অয়েল', quantity: 1 },
-      { productId: 'pcb-03', productName: 'Pure Balance জেন্টল কেয়ার জেল', quantity: 1 },
-      { productId: 'pcb-04', productName: 'Warm Jasmine সয়া ম্যাসাজ ক্যান্ডেল', quantity: 1 },
-    ],
+      'প্রিমিয়াম কাপল ওয়েলনেস সেট। ফ্রি ডেলিভারি, ১০০% গোপনীয় প্যাকেজিং ও অগ্রিম ০ টাকা।',
     createdAt: '2026-11-20T10:00:00.000Z',
   },
   {
@@ -523,11 +515,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     seoTitle: 'Private Travel এসেনশিয়ালস কিট – হানিমুন স্পেশাল | Private Care BD',
     seoDescription:
       'হানিমুন ও ভ্রমণের জন্য কমপ্যাক্ট ও লিক-প্রুফ কাপল কেয়ার কিট। ১০০% গোপনীয় ডেলিভারি ও শূন্য-অগ্রিম ক্যাশ অন ডেলিভারি।',
-    isCombo: true,
-    comboItems: [
-      { productId: 'pcb-01', productName: 'Velvet Touch বোটানিক্যাল ম্যাসাজ অয়েল', quantity: 1 },
-      { productId: 'pcb-03', productName: 'Pure Balance জেন্টল কেয়ার জেল', quantity: 1 },
-    ],
     createdAt: '2026-11-24T10:00:00.000Z',
   },
 ];

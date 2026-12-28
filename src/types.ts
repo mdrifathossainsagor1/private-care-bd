@@ -14,12 +14,6 @@ export interface ProductFaq {
   category?: FaqCategory;
 }
 
-export interface ComboItemRef {
-  productId: string;
-  productName: string;
-  quantity: number;
-}
-
 export interface ProductReview {
   id: string;
   name: string;
@@ -57,13 +51,12 @@ export interface Product {
   benefits: ProductBenefit[];
   ingredients: string[];
   usageSteps: string[];
+  storyImages?: string[];
   variants: ProductVariant[];
   reviews: ProductReview[];
   faqs: ProductFaq[];
   seoTitle: string;
   seoDescription: string;
-  isCombo?: boolean;
-  comboItems?: ComboItemRef[];
   createdAt: string;
 }
 
@@ -101,8 +94,6 @@ export interface Order {
   customerNote?: string;
   items: OrderItem[];
   subtotal: number;
-  bundleDiscountAmount?: number;
-  bundleTierLabel?: string;
   discountAmount?: number;
   couponCode?: string;
   deliveryCharge: number;
@@ -129,8 +120,6 @@ export interface PaymentSettings {
   nagadAccountType: 'Personal' | 'Merchant' | 'Agent';
   courierCharge: number;
   freeDeliveryThreshold: number;
-  bundle2DiscountPct?: number;
-  bundle3DiscountPct?: number;
   codPromiseTitle: string;
   codPromiseBody: string;
 }

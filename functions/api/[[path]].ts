@@ -469,12 +469,6 @@ async function createOrder(request: Request, env: Env, db: D1Database): Promise<
   }
 
   const subtotal = verifiedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const units = verifiedItems.reduce((sum, item) => sum + item.quantity, 0);
-  const tier2 = Math.max(0, Math.min(50, settings.bundle2DiscountPct ?? 10));
-  const tier3 = Math.max(tier2, Math.min(60, settings.bundle3DiscountPct ?? 15));
-  const bundlePct = units >= 3 ? tier3 : units >= 2 ? tier2 : 0;
-  const bundleDiscountAmount = Math.round((subtotal * bundlePct) / 100);
-  const afterBundleSubtotal = Math.max(0, subtotal - bundleDiscountAmount);
 
   let appliedCoupon: Coupon | undefined;
   let discountAmount = 0;
@@ -494,18 +488,18 @@ async function createOrder(request: Request, env: Env, db: D1Database): Promise<
     ) {
       return error('এই কুপন কোডের ব্যবহারের সীমা শেষ হয়ে গেছে।');
     }
-    if (afterBundleSubtotal < appliedCoupon.minOrder) {
+    if (subtotal < appliedCoupon.minOrder) {
       return error(`এই কুপনটি ব্যবহার করতে ন্যূনতম ৳${appliedCoupon.minOrder} টাকার অর্ডার প্রয়োজন।`);
     }
     discountAmount = calculateCouponDiscount(
-      afterBundleSubtotal,
+      subtotal,
       appliedCoupon.type,
       appliedCoupon.value,
       appliedCoupon.maxDiscount,
     );
   }
 
-  const discountedSubtotal = Math.max(0, afterBundleSubtotal - discountAmount);
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
   const deliveryCharge =
     settings.freeDeliveryThreshold > 0 && discountedSubtotal >= settings.freeDeliveryThreshold
       ? 0
@@ -523,9 +517,6 @@ async function createOrder(request: Request, env: Env, db: D1Database): Promise<
     customerNote: customerNote || undefined,
     items: verifiedItems,
     subtotal,
-    bundleDiscountAmount: bundleDiscountAmount || undefined,
-    bundleTierLabel:
-      bundleDiscountAmount > 0 ? `বান্ডেল ${units}+ (${bundlePct}%)` : undefined,
     discountAmount: discountAmount || undefined,
     couponCode: appliedCoupon?.code,
     deliveryCharge,

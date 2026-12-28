@@ -262,13 +262,6 @@ export async function downloadOrderSlipPdf(
     };
 
     drawTotalRow('সাবটোটাল', formatBDT(order.subtotal));
-    if (order.bundleDiscountAmount && order.bundleDiscountAmount > 0) {
-      drawTotalRow(
-        order.bundleTierLabel || 'বান্ডেল ছাড়',
-        `-${formatBDT(order.bundleDiscountAmount)}`,
-        '#1C5B43',
-      );
-    }
     if (order.discountAmount && order.discountAmount > 0) {
       drawTotalRow(
         `কুপন ছাড় (${order.couponCode || ''})`,

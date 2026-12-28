@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
-import { ComboItemRef, Product, ProductVariant } from '../../types';
-import { formatBDT, sanitizeMultilineText, sanitizeText, sanitizeUrl, toSlug } from '../../utils/security';
+import { IMAGE_LIBRARY } from '../../data/defaults';
+import { Product, ProductVariant } from '../../types';
+import { ImageWithFallback } from '../ImageWithFallback';
+import { sanitizeMultilineText, sanitizeText, sanitizeUrl, toSlug } from '../../utils/security';
 
 interface AdminProductEditorProps {
   initial?: Product | null;
-  allProducts?: Product[];
   onSave: (product: Product) => void;
   onCancel: () => void;
   onUploadImage: (file: File) => Promise<string>;
@@ -13,7 +14,6 @@ interface AdminProductEditorProps {
 
 export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   initial,
-  allProducts = [],
   onSave,
   onCancel,
   onUploadImage,
@@ -30,10 +30,14 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [shortTag, setShortTag] = useState(initial?.shortTag || '');
   const [shortDescription, setShortDescription] = useState(initial?.shortDescription || '');
   const [image, setImage] = useState(initial?.image ?? '');
+  const [galleryText, setGalleryText] = useState(
+    (initial?.gallery || []).filter((url) => url !== initial?.image).join('\n'),
+  );
+  const [storyImagesText, setStoryImagesText] = useState(
+    (initial?.storyImages ?? [IMAGE_LIBRARY.coupleMoments, IMAGE_LIBRARY.womanWellness]).join('\n'),
+  );
   const [active, setActive] = useState(initial?.active ?? true);
   const [featured, setFeatured] = useState(initial?.featured ?? true);
-  const [isCombo, setIsCombo] = useState(initial?.isCombo ?? false);
-  const [comboItems, setComboItems] = useState<ComboItemRef[]>(initial?.comboItems || []);
 
   const [heroHeadline, setHeroHeadline] = useState(initial?.heroHeadline || '');
   const [heroSubheadline, setHeroSubheadline] = useState(initial?.heroSubheadline || '');
@@ -58,6 +62,10 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [error, setError] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageUploadError, setImageUploadError] = useState('');
+  const [uploadingGalleryImages, setUploadingGalleryImages] = useState(false);
+  const [galleryUploadError, setGalleryUploadError] = useState('');
+  const [uploadingStoryImages, setUploadingStoryImages] = useState(false);
+  const [storyUploadError, setStoryUploadError] = useState('');
 
   const handleImageUpload = async (file: File | undefined) => {
     if (!file) return;
@@ -71,6 +79,43 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       );
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleImageListUpload = async (
+    files: FileList | null,
+    currentText: string,
+    maxImages: number,
+    setText: React.Dispatch<React.SetStateAction<string>>,
+    setUploading: React.Dispatch<React.SetStateAction<boolean>>,
+    setUploadError: React.Dispatch<React.SetStateAction<string>>,
+  ) => {
+    if (!files?.length) return;
+    const selectedFiles = Array.from(files);
+    setUploadError('');
+    const existing = currentText.split('\n').map((url) => url.trim()).filter(Boolean);
+    const availableSlots = maxImages - existing.length;
+    if (availableSlots <= 0) {
+      setUploadError(`সর্বোচ্চ ${maxImages}টি ছবি যোগ করা যাবে।`);
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of selectedFiles.slice(0, availableSlots)) {
+        uploaded.push(await onUploadImage(file));
+      }
+      setText([...existing, ...uploaded].join('\n'));
+      if (selectedFiles.length > availableSlots) {
+        setUploadError(`সর্বোচ্চ ${maxImages}টি ছবি যোগ করা যাবে; অতিরিক্ত ছবি আপলোড করা হয়নি।`);
+      }
+    } catch (uploadError) {
+      setUploadError(
+        uploadError instanceof Error ? uploadError.message : 'ছবি আপলোড করা যায়নি।',
+      );
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -108,44 +153,14 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     setVariants((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const comboCandidates = allProducts.filter((p) => p.id !== initial?.id && !p.isCombo);
-
-  const toggleComboProduct = (prod: Product) => {
-    setComboItems((prev) => {
-      const exists = prev.find((i) => i.productId === prod.id);
-      if (exists) return prev.filter((i) => i.productId !== prod.id);
-      return [...prev, { productId: prod.id, productName: prod.name, quantity: 1 }];
-    });
-  };
-
-  const updateComboQty = (productId: string, delta: number) => {
-    setComboItems((prev) =>
-      prev.map((i) =>
-        i.productId === productId ? { ...i, quantity: Math.max(1, Math.min(10, i.quantity + delta)) } : i,
-      ),
-    );
-  };
-
-  const comboOriginalValue = comboItems.reduce((sum, ci) => {
-    const match = allProducts.find((p) => p.id === ci.productId);
-    return sum + (match ? match.price * ci.quantity : 0);
-  }, 0);
-
-  const applySuggestedComboPrice = (discountPercent: number) => {
-    if (comboOriginalValue <= 0) return;
-    const discounted = Math.round((comboOriginalValue * (100 - discountPercent)) / 100);
-    setComparePrice(String(comboOriginalValue));
-    setPrice(String(discounted));
-    setVariants((prev) =>
-      prev.map((v, idx) =>
-        idx === 0 ? { ...v, price: discounted, comparePrice: comboOriginalValue } : v,
-      ),
-    );
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (uploadingImage || uploadingGalleryImages || uploadingStoryImages) {
+      setError('ছবি আপলোড শেষ হলে সংরক্ষণ করুন।');
+      return;
+    }
 
     const cleanName = sanitizeText(name, 140);
     if (!cleanName) {
@@ -160,6 +175,30 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     }
 
     const cleanImage = sanitizeUrl(image);
+    if (image.trim() && !cleanImage) {
+      setError('প্রধান ছবির সঠিক URL দিন।');
+      return;
+    }
+    const rawGallery = galleryText.split('\n').map((url) => url.trim()).filter(Boolean);
+    const galleryImages = rawGallery.map(sanitizeUrl);
+    if (galleryImages.some((url) => !url)) {
+      setError('গ্যালারি ছবির প্রতিটি লাইনে সঠিক URL দিন।');
+      return;
+    }
+    const rawStoryImages = storyImagesText.split('\n').map((url) => url.trim()).filter(Boolean);
+    const storyImages = rawStoryImages.map(sanitizeUrl);
+    if (storyImages.some((url) => !url)) {
+      setError('ল্যান্ডিং পেজের প্রতিটি ছবির লাইনে সঠিক URL দিন।');
+      return;
+    }
+    if (rawGallery.length > 4) {
+      setError('প্রধান ছবিসহ সর্বোচ্চ ৫টি গ্যালারি ছবি রাখা যাবে।');
+      return;
+    }
+    if (rawStoryImages.length > 2) {
+      setError('ল্যান্ডিং পেজের জন্য সর্বোচ্চ ২টি ছবি রাখা যাবে।');
+      return;
+    }
     const finalSlug = toSlug(slug || englishSubtitle || cleanName) || `item-${Date.now().toString(36)}`;
 
     const benefits = benefitsText
@@ -223,10 +262,8 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       featured,
       active,
       image: cleanImage,
-      gallery: Array.from(new Set([cleanImage, ...(initial?.gallery || [])].filter(Boolean))).slice(
-        0,
-        5,
-      ),
+      gallery: Array.from(new Set([cleanImage, ...galleryImages].filter(Boolean))).slice(0, 5),
+      storyImages,
       discreetLabel: sanitizeText(discreetLabel, 60) || 'Personal Care Item',
       shortTag: sanitizeText(shortTag, 40) || undefined,
       shortDescription: sanitizeMultilineText(shortDescription, 300) || cleanName,
@@ -253,8 +290,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       seoTitle: sanitizeText(seoTitle, 120) || `${cleanName} | Private Care BD`,
       seoDescription:
         sanitizeMultilineText(seoDescription, 220) || sanitizeMultilineText(shortDescription, 200),
-      isCombo,
-      comboItems: isCombo && comboItems.length > 0 ? comboItems : undefined,
       createdAt: initial?.createdAt || new Date().toISOString(),
     };
 
@@ -403,121 +438,11 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 />
                 ফিচার্ড
               </label>
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#D8B47A] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isCombo}
-                  onChange={(e) => setIsCombo(e.target.checked)}
-                  className="accent-[#D8B47A]"
-                />
-                কম্বো প্যাকেজ
-              </label>
             </div>
           </div>
 
-          {/* Combo Builder Section */}
-          {isCombo && (
-            <div className="p-4 rounded-xl bg-[#120C0E] border border-[#D8B47A]/40 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-xs font-semibold text-[#D8B47A]">
-                    কম্বো প্যাকেজে অন্তর্ভুক্ত পণ্য নির্বাচন করুন
-                  </h3>
-                  <p className="text-[11px] text-[#9F8A90]">
-                    একাধিক পণ্য একসাথে যোগ করে বিশেষ কম্বো দামে বিক্রি করুন।
-                  </p>
-                </div>
-                {comboOriginalValue > 0 && (
-                  <span className="font-mono text-xs text-[#5CC899]">
-                    আলাদা মূল্য: {formatBDT(comboOriginalValue)}
-                  </span>
-                )}
-              </div>
-
-              {comboCandidates.length === 0 ? (
-                <p className="text-xs text-[#9F8A90]">
-                  কম্বো বানানোর জন্য আগে কমপক্ষে ২টি সিঙ্গেল পণ্য যোগ করুন।
-                </p>
-              ) : (
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                  {comboCandidates.map((cand) => {
-                    const selected = comboItems.find((i) => i.productId === cand.id);
-                    return (
-                      <div
-                        key={cand.id}
-                        className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border text-xs ${
-                          selected
-                            ? 'bg-[#26171E] border-[#D8B47A]/60'
-                            : 'bg-[#181114] border-[#34252B]'
-                        }`}
-                      >
-                        <label className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(selected)}
-                            onChange={() => toggleComboProduct(cand)}
-                            className="accent-[#D8B47A]"
-                          />
-                          <span className="truncate font-medium text-[#F6EFEF]">{cand.name}</span>
-                          <span className="font-mono text-[#9F8A90] shrink-0">
-                            {formatBDT(cand.price)}
-                          </span>
-                        </label>
-                        {selected && (
-                          <div className="inline-flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => updateComboQty(cand.id, -1)}
-                              className="w-6 h-6 rounded border border-[#3E2B32] text-[#F6EFEF] cursor-pointer"
-                            >
-                              -
-                            </button>
-                            <span className="font-mono w-5 text-center">{selected.quantity}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateComboQty(cand.id, 1)}
-                              className="w-6 h-6 rounded border border-[#3E2B32] text-[#F6EFEF] cursor-pointer"
-                            >
-                              +
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {comboOriginalValue > 0 && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#34252B]">
-                  <button
-                    type="button"
-                    onClick={() => applySuggestedComboPrice(10)}
-                    className="h-8 px-3 rounded border border-[#D8B47A]/60 text-[11px] font-semibold text-[#D8B47A] hover:bg-[#D8B47A]/15 cursor-pointer"
-                  >
-                    ১০% ছাড়ে মূল্য সেট করুন
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applySuggestedComboPrice(15)}
-                    className="h-8 px-3 rounded bg-[#1C5B43] hover:bg-[#247355] text-[11px] font-semibold text-white cursor-pointer"
-                  >
-                    ১৫% ছাড়ে মূল্য সেট করুন
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applySuggestedComboPrice(20)}
-                    className="h-8 px-3 rounded bg-[#8F2644] hover:bg-[#6F1C34] text-[11px] font-semibold text-white cursor-pointer"
-                  >
-                    ২০% ছাড়ে মূল্য সেট করুন
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
           <div className="space-y-2">
-            <label className="block text-xs font-semibold">প্রধান ছবি দিন</label>
+            <label className="block text-xs font-semibold">প্রধান ছবি (কার্ড ও পণ্যের হিরো)</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label className="flex items-center justify-center min-h-11 px-3 rounded-md border border-[#5B4650] bg-[#24191E] text-xs text-[#F6EFEF] cursor-pointer hover:border-[#D8B47A] focus-within:ring-2 focus-within:ring-[#D8B47A]">
                 গ্যালারি / ফাইল থেকে ছবি বাছুন
@@ -557,6 +482,59 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               placeholder="/api/media/product-media/... অথবা https://..."
               className={`${fieldCls} h-10 text-xs font-mono`}
             />
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold">পণ্যের গ্যালারি ছবি</label>
+            <p className="text-[11px] text-[#9F8A90]">
+              প্রতি লাইনে একটি ছবি URL দিন। প্রধান ছবিসহ সর্বোচ্চ ৫টি ছবি দেখাবে।
+            </p>
+            <label className="inline-flex items-center justify-center min-h-10 px-3 rounded-md border border-[#5B4650] bg-[#24191E] text-xs text-[#F6EFEF] cursor-pointer hover:border-[#D8B47A]">
+              গ্যালারিতে ছবি আপলোড
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={uploadingGalleryImages}
+                onChange={(e) => {
+                  void handleImageListUpload(
+                    e.currentTarget.files,
+                    galleryText,
+                    4,
+                    setGalleryText,
+                    setUploadingGalleryImages,
+                    setGalleryUploadError,
+                  );
+                  e.currentTarget.value = '';
+                }}
+                className="sr-only"
+              />
+            </label>
+            {uploadingGalleryImages && (
+              <p className="text-[11px] text-[#D8B47A]">গ্যালারির ছবি আপলোড হচ্ছে…</p>
+            )}
+            {galleryUploadError && (
+              <p className="text-[11px] text-[#F28C9A]">{galleryUploadError}</p>
+            )}
+            <textarea
+              rows={3}
+              value={galleryText}
+              onChange={(e) => setGalleryText(e.target.value)}
+              placeholder="https://example.com/product-photo.webp"
+              className={`${fieldCls} py-2 text-xs font-mono`}
+            />
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+              {[image, ...galleryText.split('\n').map((url) => url.trim()).filter(Boolean)]
+                .filter(Boolean)
+                .map((url, idx) => (
+                  <ImageWithFallback
+                    key={`${url}-${idx}`}
+                    src={url}
+                    alt={`গ্যালারি ছবি ${idx + 1}`}
+                    className="aspect-square w-full rounded-md object-cover bg-[#22181C]"
+                  />
+                ))}
+            </div>
           </div>
 
           <div>
@@ -621,6 +599,55 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           {/* Landing Page Content */}
           <div className="space-y-4 pt-3 border-t border-[#34252B]">
             <h3 className="text-xs font-semibold text-[#D8B47A]">ল্যান্ডিং পেজ কনটেন্ট</h3>
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-[#D4C3C7]">
+                ল্যান্ডিং পেজের গল্পের ছবি (প্রতি লাইনে URL, সর্বোচ্চ ২টি)
+              </label>
+              <label className="inline-flex items-center justify-center min-h-10 px-3 rounded-md border border-[#5B4650] bg-[#24191E] text-xs text-[#F6EFEF] cursor-pointer hover:border-[#D8B47A]">
+                গল্পের ছবি আপলোড
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={uploadingStoryImages}
+                  onChange={(e) => {
+                    void handleImageListUpload(
+                      e.currentTarget.files,
+                      storyImagesText,
+                      2,
+                      setStoryImagesText,
+                      setUploadingStoryImages,
+                      setStoryUploadError,
+                    );
+                    e.currentTarget.value = '';
+                  }}
+                  className="sr-only"
+                />
+              </label>
+              {uploadingStoryImages && (
+                <p className="text-[11px] text-[#D8B47A]">গল্পের ছবি আপলোড হচ্ছে…</p>
+              )}
+              {storyUploadError && (
+                <p className="text-[11px] text-[#F28C9A]">{storyUploadError}</p>
+              )}
+              <textarea
+                rows={2}
+                value={storyImagesText}
+                onChange={(e) => setStoryImagesText(e.target.value)}
+                placeholder="প্রতি লাইনে একটি ছবি URL"
+                className={`${fieldCls} py-2 text-xs font-mono`}
+              />
+              <div className="grid grid-cols-2 gap-2">
+                {storyImagesText.split('\n').map((url) => url.trim()).filter(Boolean).map((url, idx) => (
+                  <ImageWithFallback
+                    key={`${url}-${idx}`}
+                    src={url}
+                    alt={`গল্পের ছবি ${idx + 1}`}
+                    className="aspect-[4/3] w-full rounded-md object-cover bg-[#22181C]"
+                  />
+                ))}
+              </div>
+            </div>
             <input
               type="text"
               value={heroHeadline}
@@ -733,7 +760,8 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           </button>
           <button
             type="submit"
-            className="h-10 px-6 text-xs font-semibold bg-[#8F2644] hover:bg-[#6F1C34] text-white rounded-md cursor-pointer"
+            disabled={uploadingImage || uploadingGalleryImages || uploadingStoryImages}
+            className="h-10 px-6 text-xs font-semibold bg-[#8F2644] hover:bg-[#6F1C34] text-white rounded-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             সংরক্ষণ করুন
           </button>

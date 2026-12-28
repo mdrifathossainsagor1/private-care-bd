@@ -293,12 +293,6 @@ export const AdminInvoiceModal: React.FC<AdminInvoiceModalProps> = ({ order, onC
                     <span>Subtotal</span>
                     <span className="font-mono">{formatBDT(order.subtotal)}</span>
                   </div>
-                  {order.bundleDiscountAmount && order.bundleDiscountAmount > 0 ? (
-                    <div className="flex justify-between">
-                      <span>Bundle Discount</span>
-                      <span className="font-mono">-{formatBDT(order.bundleDiscountAmount)}</span>
-                    </div>
-                  ) : null}
                   {order.discountAmount && order.discountAmount > 0 ? (
                     <div className="flex justify-between">
                       <span>Coupon ({order.couponCode})</span>

@@ -118,14 +118,6 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
                     : `নগদ · TrxID: ${recentOrder.trxId}`}
               </dd>
             </div>
-            {recentOrder.bundleDiscountAmount && recentOrder.bundleDiscountAmount > 0 && (
-              <div className="flex justify-between gap-4 text-[#5CC899]">
-                <dt>{recentOrder.bundleTierLabel || 'বান্ডেল ছাড়'}</dt>
-                <dd className="font-mono tabular-nums font-medium">
-                  -{formatBDT(recentOrder.bundleDiscountAmount)}
-                </dd>
-              </div>
-            )}
             {recentOrder.discountAmount && recentOrder.discountAmount > 0 && (
               <div className="flex justify-between gap-4 text-[#5CC899]">
                 <dt>কুপন ছাড় ({recentOrder.couponCode})</dt>
@@ -247,9 +239,6 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
           </table>
           <div className="text-xs text-right space-y-1">
             <p>সাবটোটাল: {formatBDT(recentOrder.subtotal)}</p>
-            {recentOrder.bundleDiscountAmount ? (
-              <p>বান্ডেল ছাড়: -{formatBDT(recentOrder.bundleDiscountAmount)}</p>
-            ) : null}
             {recentOrder.discountAmount ? (
               <p>কুপন ছাড় ({recentOrder.couponCode}): -{formatBDT(recentOrder.discountAmount)}</p>
             ) : null}

@@ -1,0 +1,313 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", "Noto Serif Bengali", Georgia, serif;
+  --font-serif-bn: "Noto Serif Bengali", "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Hind Siliguri", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #0f0a0c;
+  --color-surface: #181114;
+  --color-surface-soft: #22181c;
+  --color-line: #34252b;
+  --color-ink: #f6efef;
+  --color-ink-secondary: #d4c3c7;
+  --color-ink-muted: #9f8a90;
+  --color-wine: #8f2644;
+  --color-wine-dark: #6f1c34;
+  --color-wine-soft: #2a141c;
+  --color-champagne: #d8b47a;
+  --color-emerald-trust: #5cc899;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    overflow-x: clip;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #0f0a0c;
+    color: #f6efef;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-serif-bn {
+  font-family: var(--font-serif-bn);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes trust-badge-halo {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.trust-badge-pulse {
+  position: relative;
+}
+
+.trust-badge-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 2px solid rgba(92, 200, 153, 0.55);
+  animation: trust-badge-halo 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+.trust-badge-pulse-dark::after {
+  border-color: rgba(142, 214, 179, 0.6);
+}
+
+@keyframes banner-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.banner-entrance {
+  animation: banner-fade-in-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gold-float-1 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(6px, -11px, 0) scale(1.15);
+    opacity: 0.85;
+  }
+}
+
+@keyframes gold-float-2 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: 0.18;
+  }
+  50% {
+    transform: translate3d(-7px, -9px, 0) scale(1.1);
+    opacity: 0.72;
+  }
+}
+
+@keyframes gold-float-3 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(5px, -14px, 0) scale(1.2);
+    opacity: 0.8;
+  }
+}
+
+@keyframes gold-shimmer-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.gold-particle-1 {
+  animation: gold-float-1 4.2s ease-in-out infinite;
+}
+
+.gold-particle-2 {
+  animation: gold-float-2 5.4s ease-in-out infinite 0.9s;
+}
+
+.gold-particle-3 {
+  animation: gold-float-3 4.8s ease-in-out infinite 1.7s;
+}
+
+.gold-sheen-layer {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(216, 180, 122, 0.08) 45%,
+    rgba(243, 220, 169, 0.14) 50%,
+    rgba(216, 180, 122, 0.05) 55%,
+    transparent 100%
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.group:hover .gold-sheen-layer {
+  animation: gold-shimmer-sweep 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.faq-accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease;
+}
+
+.faq-accordion-content[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.faq-accordion-inner {
+  overflow: hidden;
+}
+
+/* Interactive Gold Spark Hover Burst (compositor-only) */
+@keyframes gold-spark-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sx, 14px), var(--sy, -14px), 0) scale(0);
+  }
+}
+
+.gold-spark-btn {
+  position: relative;
+  overflow: visible;
+}
+
+.gold-spark-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff3cc 0%, #d8b47a 65%, transparent 100%);
+  box-shadow: 0 0 8px rgba(243, 220, 169, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.gold-spark-btn:hover .gold-spark-dot,
+.gold-spark-btn:focus-visible .gold-spark-dot {
+  animation: gold-spark-burst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gold-spark-btn:hover .gold-spark-dot:nth-child(2),
+.gold-spark-btn:focus-visible .gold-spark-dot:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.gold-spark-btn:hover .gold-spark-dot:nth-child(3),
+.gold-spark-btn:focus-visible .gold-spark-dot:nth-child(3) {
+  animation-delay: 110ms;
+}
+
+.gold-spark-btn:hover .gold-spark-dot:nth-child(4),
+.gold-spark-btn:focus-visible .gold-spark-dot:nth-child(4) {
+  animation-delay: 40ms;
+}
+
+.gold-spark-btn:hover .gold-spark-dot:nth-child(5),
+.gold-spark-btn:focus-visible .gold-spark-dot:nth-child(5) {
+  animation-delay: 130ms;
+}
+
+.gold-spark-btn:hover .gold-spark-dot:nth-child(6),
+.gold-spark-btn:focus-visible .gold-spark-dot:nth-child(6) {
+  animation-delay: 90ms;
+}
+
+/* Below-the-fold rendering acceleration */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 640px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Discreet Courier Packing Slip & Thermal Invoice Print Mode */
+@media print {
+  @page {
+    margin: 6mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #printable-packing-slip,
+  #printable-packing-slip *,
+  #printable-customer-slip,
+  #printable-customer-slip * {
+    visibility: visible;
+  }
+  #printable-packing-slip,
+  #printable-customer-slip {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0;
+    margin: 0;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

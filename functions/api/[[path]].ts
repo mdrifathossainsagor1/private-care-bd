@@ -1,0 +1,796 @@
+import {
+  DEFAULT_PAYMENT_SETTINGS,
+  DEFAULT_PRODUCTS,
+  DEFAULT_SITE_SETTINGS,
+} from '../../src/data/defaults';
+import type {
+  Coupon,
+  CustomerReview,
+  Order,
+  PaymentSettings,
+  Product,
+  RestockLogEntry,
+  SiteSettings,
+  StoreBackup,
+} from '../../src/types';
+import {
+  calculateCouponDiscount,
+  isValidBdPhone,
+  isValidTrxId,
+  normalizeBdPhone,
+  normalizeCouponCode,
+  sanitizeMultilineText,
+} from '../../src/utils/security';
+
+interface D1Result<T> {
+  results: T[];
+}
+
+interface D1Statement {
+  bind(...values: (string | number | null)[]): D1Statement;
+  first<T>(): Promise<T | null>;
+  all<T>(): Promise<D1Result<T>>;
+  run(): Promise<unknown>;
+}
+
+interface D1Database {
+  prepare(query: string): D1Statement;
+  batch(statements: D1Statement[]): Promise<unknown[]>;
+}
+
+interface R2Object {
+  body: ReadableStream;
+  httpMetadata?: { contentType?: string; cacheControl?: string };
+  httpEtag: string;
+}
+
+interface R2Bucket {
+  get(key: string): Promise<R2Object | null>;
+  put(
+    key: string,
+    value: ArrayBuffer,
+    options: { httpMetadata: { contentType: string; cacheControl: string } },
+  ): Promise<unknown>;
+}
+
+interface Env {
+  DB: D1Database;
+  MEDIA: R2Bucket;
+  SESSION_SECRET: string;
+  ADMIN_SETUP_TOKEN?: string;
+}
+
+interface PagesContext {
+  request: Request;
+  env: Env;
+}
+
+type PagesFunction<E> = (context: PagesContext & { env: E }) => Promise<Response>;
+
+type RecordKind =
+  | 'products'
+  | 'orders'
+  | 'coupons'
+  | 'reviews'
+  | 'restockLogs'
+  | 'paymentSettings'
+  | 'siteSettings'
+  | 'system';
+
+interface RecordRow {
+  kind: RecordKind;
+  id: string;
+  payload: string;
+}
+
+interface AdminAuthRow {
+  salt: string;
+  password_hash: string;
+  failed_attempts: number;
+  locked_until: number | null;
+}
+
+const SESSION_COOKIE = 'pcb_admin_session';
+const SESSION_LIFETIME_SECONDS = 12 * 60 * 60;
+const MEDIA_KEY_PATTERN = /^product-media\/[a-zA-Z0-9._-]{1,180}$/;
+const ALLOWED_RECORD_KINDS: RecordKind[] = [
+  'products',
+  'orders',
+  'coupons',
+  'reviews',
+  'restockLogs',
+  'paymentSettings',
+  'siteSettings',
+];
+
+function json(data: unknown, status = 200, headers: HeadersInit = {}): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
+  });
+}
+
+function error(message: string, status = 400): Response {
+  return json({ error: message }, status);
+}
+
+async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const value: unknown = await request.json();
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    return value as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeBase64Url(value: string): Uint8Array<ArrayBuffer> {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(normalized + '='.repeat((4 - (normalized.length % 4)) % 4));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function cleanText(value: unknown, maxLength: number): string {
+  return typeof value === 'string'
+    ? value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, maxLength)
+    : '';
+}
+
+function createOrderId(): string {
+  const suffix = crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
+  return `PCB-${Date.now().toString(36).toUpperCase()}-${suffix}`;
+}
+
+function safeCookie(request: Request, value: string, maxAge: number): string {
+  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
+}
+
+function originAllowed(request: Request): boolean {
+  const origin = request.headers.get('Origin');
+  if (!origin) return true;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+async function sessionKey(env: Env): Promise<CryptoKey> {
+  if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
+    throw new Error('SESSION_SECRET must be configured with at least 32 characters.');
+  }
+  return crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(env.SESSION_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+}
+
+async function createSession(env: Env): Promise<string> {
+  const expiresAt = Math.floor(Date.now() / 1000) + SESSION_LIFETIME_SECONDS;
+  const payload = String(expiresAt);
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    await sessionKey(env),
+    new TextEncoder().encode(payload),
+  );
+  return `${payload}.${encodeBase64Url(new Uint8Array(signature))}`;
+}
+
+async function hasAdminSession(request: Request, env: Env): Promise<boolean> {
+  const cookie = request.headers.get('Cookie') || '';
+  const token = cookie
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${SESSION_COOKIE}=`))
+    ?.slice(SESSION_COOKIE.length + 1);
+  if (!token) return false;
+
+  const [expiresAt, encodedSignature, extra] = token.split('.');
+  if (!expiresAt || !encodedSignature || extra || Number(expiresAt) <= Math.floor(Date.now() / 1000)) {
+    return false;
+  }
+  try {
+    return await crypto.subtle.verify(
+      'HMAC',
+      await sessionKey(env),
+      decodeBase64Url(encodedSignature),
+      new TextEncoder().encode(expiresAt),
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function requireAdmin(request: Request, env: Env): Promise<Response | null> {
+  if (!(await hasAdminSession(request, env))) return error('অ্যাডমিন লগইন প্রয়োজন।', 401);
+  return null;
+}
+
+async function getRecord<T>(db: D1Database, kind: RecordKind, id: string): Promise<T | null> {
+  const row = await db
+    .prepare('SELECT payload FROM store_records WHERE kind = ? AND id = ?')
+    .bind(kind, id)
+    .first<{ payload: string }>();
+  return row ? (JSON.parse(row.payload) as T) : null;
+}
+
+function putRecord(db: D1Database, kind: RecordKind, id: string, value: unknown): D1Statement {
+  return db
+    .prepare(
+      'INSERT INTO store_records (kind, id, payload, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(kind, id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at',
+    )
+    .bind(kind, id, JSON.stringify(value), new Date().toISOString());
+}
+
+async function ensureSeeded(db: D1Database): Promise<void> {
+  const seeded = await db
+    .prepare("SELECT id FROM store_records WHERE kind = 'system' AND id = 'seeded'")
+    .first<{ id: string }>();
+  if (seeded) return;
+
+  const statements = [
+    ...DEFAULT_PRODUCTS.map((product) => putRecord(db, 'products', product.id, product)),
+    putRecord(db, 'paymentSettings', 'global', DEFAULT_PAYMENT_SETTINGS),
+    putRecord(db, 'siteSettings', 'global', DEFAULT_SITE_SETTINGS),
+    putRecord(db, 'system', 'seeded', { seededAt: new Date().toISOString() }),
+  ];
+  await db.batch(statements);
+}
+
+async function listRecords<T>(db: D1Database, kind: RecordKind): Promise<T[]> {
+  const result = await db
+    .prepare('SELECT payload FROM store_records WHERE kind = ? ORDER BY updated_at DESC')
+    .bind(kind)
+    .all<{ payload: string }>();
+  return result.results.map((row) => JSON.parse(row.payload) as T);
+}
+
+async function getAdminState(db: D1Database): Promise<StoreBackup> {
+  const [products, orders, coupons, reviews, restockLogs, paymentSettings, siteSettings] =
+    await Promise.all([
+      listRecords<Product>(db, 'products'),
+      listRecords<Order>(db, 'orders'),
+      listRecords<Coupon>(db, 'coupons'),
+      listRecords<CustomerReview>(db, 'reviews'),
+      listRecords<RestockLogEntry>(db, 'restockLogs'),
+      getRecord<PaymentSettings>(db, 'paymentSettings', 'global'),
+      getRecord<SiteSettings>(db, 'siteSettings', 'global'),
+    ]);
+  return {
+    version: 3,
+    exportedAt: new Date().toISOString(),
+    products,
+    orders,
+    coupons,
+    reviews,
+    restockLogs,
+    paymentSettings: paymentSettings || DEFAULT_PAYMENT_SETTINGS,
+    siteSettings: siteSettings || DEFAULT_SITE_SETTINGS,
+  };
+}
+
+async function getAdminAuth(db: D1Database): Promise<AdminAuthRow | null> {
+  return db
+    .prepare(
+      'SELECT salt, password_hash, failed_attempts, locked_until FROM admin_auth WHERE id = 1',
+    )
+    .first<AdminAuthRow>();
+}
+
+async function hashPassword(
+  passcode: string,
+  salt: Uint8Array<ArrayBuffer>,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(passcode),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const hash = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100_000, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  return new Uint8Array(hash);
+}
+
+function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left[index] ^ right[index];
+  }
+  return difference === 0;
+}
+
+async function handleSetup(
+  request: Request,
+  env: Env,
+  db: D1Database,
+): Promise<Response> {
+  if (!env.ADMIN_SETUP_TOKEN) return error('ADMIN_SETUP_TOKEN কনফিগার করা হয়নি।', 503);
+  const body = await readJson(request);
+  const passcode = typeof body?.passcode === 'string' ? body.passcode.trim() : '';
+  const setupToken = typeof body?.setupToken === 'string' ? body.setupToken : '';
+  if (!passcode || passcode.length < 6 || setupToken.length < 16) {
+    return error('কমপক্ষে ৬ অক্ষরের পাসকোড ও বৈধ সেটআপ টোকেন দিন।');
+  }
+  if (!equalBytes(new TextEncoder().encode(setupToken), new TextEncoder().encode(env.ADMIN_SETUP_TOKEN))) {
+    return error('সেটআপ টোকেন সঠিক নয়।', 403);
+  }
+  if (await getAdminAuth(db)) return error('অ্যাডমিন সেটআপ ইতিমধ্যে সম্পন্ন হয়েছে।', 409);
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await hashPassword(passcode, salt);
+  await db
+    .prepare(
+      'INSERT OR IGNORE INTO admin_auth (id, salt, password_hash, failed_attempts, locked_until) VALUES (1, ?, ?, 0, NULL)',
+    )
+    .bind(encodeBase64Url(salt), encodeBase64Url(hash))
+    .run();
+  const auth = await getAdminAuth(db);
+  if (!auth || !equalBytes(decodeBase64Url(auth.password_hash), hash)) {
+    return error('অ্যাডমিন সেটআপ ইতিমধ্যে সম্পন্ন হয়েছে।', 409);
+  }
+  return json(
+    { authenticated: true },
+    200,
+    { 'Set-Cookie': safeCookie(request, await createSession(env), SESSION_LIFETIME_SECONDS) },
+  );
+}
+
+async function handleLogin(
+  request: Request,
+  env: Env,
+  db: D1Database,
+): Promise<Response> {
+  const body = await readJson(request);
+  const passcode = typeof body?.passcode === 'string' ? body.passcode.trim() : '';
+  const auth = await getAdminAuth(db);
+  if (!auth) return error('অ্যাডমিন পাসকোড এখনো সেট করা হয়নি।', 409);
+  const now = Date.now();
+  if (auth.locked_until && auth.locked_until > now) {
+    return error('বারবার ভুল চেষ্টার কারণে লগইন সাময়িকভাবে বন্ধ। পরে আবার চেষ্টা করুন।', 429);
+  }
+
+  const valid = equalBytes(
+    decodeBase64Url(auth.password_hash),
+    await hashPassword(passcode, decodeBase64Url(auth.salt)),
+  );
+  if (!valid) {
+    const attempts = auth.failed_attempts + 1;
+    await db
+      .prepare('UPDATE admin_auth SET failed_attempts = ?, locked_until = ? WHERE id = 1')
+      .bind(attempts >= 5 ? 0 : attempts, attempts >= 5 ? now + 60_000 : null)
+      .run();
+    return error(
+      attempts >= 5
+        ? '৫ বার ভুল পাসকোড। নিরাপত্তার জন্য ৬০ সেকেন্ড লক করা হয়েছে।'
+        : `ভুল পাসকোড। (${5 - attempts} বার বাকি)`,
+      401,
+    );
+  }
+
+  await db.prepare('UPDATE admin_auth SET failed_attempts = 0, locked_until = NULL WHERE id = 1').run();
+  return json(
+    { authenticated: true },
+    200,
+    { 'Set-Cookie': safeCookie(request, await createSession(env), SESSION_LIFETIME_SECONDS) },
+  );
+}
+
+async function createOrder(request: Request, env: Env, db: D1Database): Promise<Response> {
+  const body = await readJson(request);
+  if (!body) return error('অর্ডারের তথ্য সঠিক নয়।');
+
+  const customerName = cleanText(body.customerName, 100);
+  const customerPhone = normalizeBdPhone(typeof body.customerPhone === 'string' ? body.customerPhone : '');
+  const customerAddress = sanitizeMultilineText(body.customerAddress, 500);
+  const district = cleanText(body.district, 60) || 'বাংলাদেশ';
+  const customerNote = sanitizeMultilineText(body.customerNote, 300);
+  if (customerName.length < 2 || !isValidBdPhone(customerPhone) || customerAddress.length < 6) {
+    return error('নাম, সঠিক বাংলাদেশি ফোন নম্বর ও সম্পূর্ণ ঠিকানা দিন।');
+  }
+
+  const requestedItems = Array.isArray(body.items) ? body.items : [];
+  if (requestedItems.length < 1 || requestedItems.length > 20) {
+    return error('অর্ডারে অন্তত একটি পণ্য দিন।');
+  }
+
+  const [allProducts, paymentSettings, allCoupons] = await Promise.all([
+    listRecords<Product>(db, 'products'),
+    getRecord<PaymentSettings>(db, 'paymentSettings', 'global'),
+    listRecords<Coupon>(db, 'coupons'),
+  ]);
+  const settings = paymentSettings || DEFAULT_PAYMENT_SETTINGS;
+  const paymentMethod = body.paymentMethod;
+  if (
+    paymentMethod !== 'cod' &&
+    paymentMethod !== 'bkash' &&
+    paymentMethod !== 'nagad'
+  ) {
+    return error('পেমেন্ট পদ্ধতিটি সঠিক নয়।');
+  }
+  if (
+    (paymentMethod === 'cod' && !settings.codEnabled) ||
+    (paymentMethod === 'bkash' && !settings.bkashEnabled) ||
+    (paymentMethod === 'nagad' && !settings.nagadEnabled)
+  ) {
+    return error('এই পেমেন্ট পদ্ধতি বর্তমানে বন্ধ আছে।');
+  }
+
+  let senderNumber: string | undefined;
+  let trxId: string | undefined;
+  if (paymentMethod !== 'cod') {
+    senderNumber = normalizeBdPhone(typeof body.senderNumber === 'string' ? body.senderNumber : '');
+    trxId = cleanText(body.trxId, 28).toUpperCase();
+    if (!isValidBdPhone(senderNumber) || !isValidTrxId(trxId)) {
+      return error('সঠিক পেমেন্ট নম্বর ও Transaction ID দিন।');
+    }
+  }
+
+  const verifiedItems: Order['items'] = [];
+  const quantities = new Map<string, number>();
+  for (const item of requestedItems) {
+    if (!item || typeof item !== 'object') return error('পণ্যের তথ্য সঠিক নয়।');
+    const productId = cleanText((item as Record<string, unknown>).productId, 64);
+    const quantity = Number((item as Record<string, unknown>).quantity);
+    const product = allProducts.find((candidate) => candidate.id === productId && candidate.active);
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+      return error('একটি নির্বাচিত পণ্য বা পরিমাণ আর উপলভ্য নেই।', 409);
+    }
+    const variantLabel = cleanText((item as Record<string, unknown>).variantLabel, 80);
+    const variant = product.variants.find((candidate) => candidate.label === variantLabel);
+    if (!variant) return error(`${product.name}-এর নির্বাচিত ভ্যারিয়েন্টটি পাওয়া যায়নি।`, 409);
+    const currentQuantity = (quantities.get(product.id) || 0) + quantity;
+    if (currentQuantity > product.stock) return error(`${product.name} পর্যাপ্ত স্টকে নেই।`, 409);
+    quantities.set(product.id, currentQuantity);
+    verifiedItems.push({
+      productId: product.id,
+      productName: product.name,
+      discreetLabel: product.discreetLabel,
+      variantLabel: variant?.label || variantLabel,
+      price: variant?.price ?? product.price,
+      quantity,
+      image: product.image,
+    });
+  }
+
+  const subtotal = verifiedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const units = verifiedItems.reduce((sum, item) => sum + item.quantity, 0);
+  const tier2 = Math.max(0, Math.min(50, settings.bundle2DiscountPct ?? 10));
+  const tier3 = Math.max(tier2, Math.min(60, settings.bundle3DiscountPct ?? 15));
+  const bundlePct = units >= 3 ? tier3 : units >= 2 ? tier2 : 0;
+  const bundleDiscountAmount = Math.round((subtotal * bundlePct) / 100);
+  const afterBundleSubtotal = Math.max(0, subtotal - bundleDiscountAmount);
+
+  let appliedCoupon: Coupon | undefined;
+  let discountAmount = 0;
+  const couponCode = normalizeCouponCode(typeof body.couponCode === 'string' ? body.couponCode : '');
+  if (couponCode) {
+    appliedCoupon = allCoupons.find(
+      (coupon) => coupon.code.toUpperCase() === couponCode && coupon.active,
+    );
+    if (!appliedCoupon) return error('কুপন কোডটি সঠিক নয় বা সক্রিয় নেই।');
+    if (appliedCoupon.expiresAt && Date.now() > new Date(`${appliedCoupon.expiresAt}T23:59:59`).getTime()) {
+      return error('এই কুপন কোডটির মেয়াদ শেষ হয়ে গেছে।');
+    }
+    if (
+      appliedCoupon.usageLimit &&
+      appliedCoupon.usageLimit > 0 &&
+      appliedCoupon.usedCount >= appliedCoupon.usageLimit
+    ) {
+      return error('এই কুপন কোডের ব্যবহারের সীমা শেষ হয়ে গেছে।');
+    }
+    if (afterBundleSubtotal < appliedCoupon.minOrder) {
+      return error(`এই কুপনটি ব্যবহার করতে ন্যূনতম ৳${appliedCoupon.minOrder} টাকার অর্ডার প্রয়োজন।`);
+    }
+    discountAmount = calculateCouponDiscount(
+      afterBundleSubtotal,
+      appliedCoupon.type,
+      appliedCoupon.value,
+      appliedCoupon.maxDiscount,
+    );
+  }
+
+  const discountedSubtotal = Math.max(0, afterBundleSubtotal - discountAmount);
+  const deliveryCharge =
+    settings.freeDeliveryThreshold > 0 && discountedSubtotal >= settings.freeDeliveryThreshold
+      ? 0
+      : settings.courierCharge;
+  const now = new Date().toISOString();
+  const order: Order = {
+    id: createOrderId(),
+    createdAt: now,
+    updatedAt: now,
+    customerName,
+    customerPhone,
+    customerAddress,
+    district,
+    deliveryZone: 'standard',
+    customerNote: customerNote || undefined,
+    items: verifiedItems,
+    subtotal,
+    bundleDiscountAmount: bundleDiscountAmount || undefined,
+    bundleTierLabel:
+      bundleDiscountAmount > 0 ? `বান্ডেল ${units}+ (${bundlePct}%)` : undefined,
+    discountAmount: discountAmount || undefined,
+    couponCode: appliedCoupon?.code,
+    deliveryCharge,
+    total: discountedSubtotal + deliveryCharge,
+    paymentMethod,
+    paymentStatus: paymentMethod === 'cod' ? 'unpaid_cod' : 'pending_verification',
+    senderNumber,
+    trxId,
+    orderStatus: 'pending',
+    timeline: [
+      {
+        status: 'pending',
+        label:
+          paymentMethod === 'cod'
+            ? 'অর্ডার গৃহীত (অগ্রিম ৳০ ক্যাশ অন ডেলিভারি)'
+            : `অর্ডার গৃহীত (${paymentMethod.toUpperCase()} TrxID যাচাই চলছে)`,
+        timestamp: now,
+      },
+    ],
+  };
+
+  const transactionMarker = `${now}|${crypto.randomUUID()}`;
+  const productUpdates = [...quantities.entries()].map(([productId, quantity]) =>
+    db
+      .prepare(
+        "UPDATE store_records SET payload = json_set(payload, '$.stock', json_extract(payload, '$.stock') - ?), updated_at = ? WHERE kind = 'products' AND id = ? AND json_extract(payload, '$.stock') >= ?",
+      )
+      .bind(quantity, transactionMarker, productId, quantity),
+  );
+  const couponUpdate = appliedCoupon
+    ? db
+        .prepare(
+          "UPDATE store_records SET payload = json_set(payload, '$.usedCount', json_extract(payload, '$.usedCount') + 1), updated_at = ? WHERE kind = 'coupons' AND id = ? AND json_extract(payload, '$.active') = 1 AND (json_extract(payload, '$.usageLimit') IS NULL OR json_extract(payload, '$.usageLimit') <= 0 OR json_extract(payload, '$.usedCount') < json_extract(payload, '$.usageLimit'))",
+        )
+        .bind(transactionMarker, appliedCoupon.id)
+    : null;
+  const orderInsert = db
+    .prepare(
+      "INSERT INTO store_records (kind, id, payload, updated_at) SELECT 'orders', ?, ?, ? WHERE (SELECT COUNT(*) FROM store_records WHERE kind = 'products' AND updated_at = ?) = ? AND (SELECT COUNT(*) FROM store_records WHERE kind = 'coupons' AND id = ? AND updated_at = ?) = ?",
+    )
+    .bind(
+      order.id,
+      JSON.stringify(order),
+      now,
+      transactionMarker,
+      quantities.size,
+      appliedCoupon?.id || '',
+      transactionMarker,
+      appliedCoupon ? 1 : 0,
+    );
+  const statements = [
+    ...productUpdates,
+    ...(couponUpdate ? [couponUpdate] : []),
+    orderInsert,
+    db
+      .prepare(
+        "INSERT INTO order_tx_guard (valid) SELECT CASE WHEN (SELECT COUNT(*) FROM store_records WHERE kind = 'orders' AND id = ?) = 1 THEN 1 ELSE 0 END",
+      )
+      .bind(order.id),
+    db.prepare('DELETE FROM order_tx_guard'),
+  ];
+  try {
+    await db.batch(statements);
+  } catch (cause) {
+    if (cause instanceof Error && cause.message.includes('CHECK constraint failed')) {
+      return error('স্টক বা কুপনের অবস্থা বদলে গেছে। অনুগ্রহ করে অর্ডারটি আবার চেষ্টা করুন।', 409);
+    }
+    throw cause;
+  }
+  return json({ order });
+}
+
+async function handleBackup(request: Request, db: D1Database): Promise<Response> {
+  const body = (await readJson(request)) as Partial<StoreBackup> | null;
+  if (!body || !Array.isArray(body.products) || !Array.isArray(body.orders)) {
+    return error('ব্যাকআপ ফাইলটি সঠিক ফরম্যাটে নেই।');
+  }
+  const statements: D1Statement[] = [
+    db.prepare("DELETE FROM store_records WHERE kind != 'system'"),
+    ...body.products.map((item) => putRecord(db, 'products', item.id, item)),
+    ...body.orders.map((item) => putRecord(db, 'orders', item.id, item)),
+    ...(body.coupons || []).map((item) => putRecord(db, 'coupons', item.id, item)),
+    ...(body.reviews || []).map((item) => putRecord(db, 'reviews', item.id, item)),
+    ...(body.restockLogs || []).map((item) => putRecord(db, 'restockLogs', item.id, item)),
+    ...(body.paymentSettings
+      ? [putRecord(db, 'paymentSettings', 'global', body.paymentSettings)]
+      : []),
+    ...(body.siteSettings ? [putRecord(db, 'siteSettings', 'global', body.siteSettings)] : []),
+  ];
+  await db.batch(statements);
+  return json({ ok: true });
+}
+
+async function route(request: Request, env: Env): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  const db = env.DB;
+  await ensureSeeded(db);
+
+  if (request.method !== 'GET' && !originAllowed(request)) return error('Cross-origin request blocked.', 403);
+
+  if (pathname === '/api/public/store' && request.method === 'GET') {
+    const [products, coupons, reviews, paymentSettings, siteSettings] = await Promise.all([
+      listRecords<Product>(db, 'products'),
+      listRecords<Coupon>(db, 'coupons'),
+      listRecords<CustomerReview>(db, 'reviews'),
+      getRecord<PaymentSettings>(db, 'paymentSettings', 'global'),
+      getRecord<SiteSettings>(db, 'siteSettings', 'global'),
+    ]);
+    return json({
+      products: products.filter((product) => product.active),
+      coupons: coupons.filter((coupon) => coupon.active),
+      reviews: reviews.filter((review) => review.status === 'approved'),
+      paymentSettings: paymentSettings || DEFAULT_PAYMENT_SETTINGS,
+      siteSettings: siteSettings || DEFAULT_SITE_SETTINGS,
+    });
+  }
+
+  if (pathname === '/api/orders' && request.method === 'POST') {
+    return createOrder(request, env, db);
+  }
+
+  if (pathname === '/api/orders/track' && request.method === 'POST') {
+    const body = await readJson(request);
+    const orderId = cleanText(body?.orderId, 32).toUpperCase();
+    const customerPhone = normalizeBdPhone(
+      typeof body?.customerPhone === 'string' ? body.customerPhone : '',
+    );
+    if (!orderId || !isValidBdPhone(customerPhone)) {
+      return error('অর্ডার আইডি ও অর্ডারের সময় ব্যবহৃত পুরো মোবাইল নম্বর দিন।');
+    }
+    const order = await getRecord<Order>(db, 'orders', orderId);
+    if (!order || order.customerPhone !== customerPhone) return json({ order: null });
+    return json({ order });
+  }
+
+  if (pathname.startsWith('/api/media/') && request.method === 'GET') {
+    const key = decodeURIComponent(pathname.slice('/api/media/'.length));
+    if (!MEDIA_KEY_PATTERN.test(key) || key.includes('..')) return error('ফাইলটি পাওয়া যায়নি।', 404);
+    const object = await env.MEDIA.get(key);
+    if (!object) return error('ফাইলটি পাওয়া যায়নি।', 404);
+    return new Response(object.body, {
+      headers: {
+        'Content-Type': object.httpMetadata?.contentType || 'application/octet-stream',
+        'Cache-Control': object.httpMetadata?.cacheControl || 'public, max-age=31536000, immutable',
+        ETag: object.httpEtag,
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  if (pathname === '/api/admin/session' && request.method === 'GET') {
+    return json({
+      authenticated: await hasAdminSession(request, env),
+      initialized: Boolean(await getAdminAuth(db)),
+    });
+  }
+
+  if (pathname === '/api/admin/setup' && request.method === 'POST') {
+    return handleSetup(request, env, db);
+  }
+
+  if (pathname === '/api/admin/login' && request.method === 'POST') {
+    return handleLogin(request, env, db);
+  }
+
+  if (pathname === '/api/admin/logout' && request.method === 'POST') {
+    return json(
+      { authenticated: false },
+      200,
+      { 'Set-Cookie': safeCookie(request, '', 0) },
+    );
+  }
+
+  if (pathname === '/api/admin/passcode' && request.method === 'PATCH') {
+    const authError = await requireAdmin(request, env);
+    if (authError) return authError;
+    const body = await readJson(request);
+    const current = typeof body?.current === 'string' ? body.current.trim() : '';
+    const next = typeof body?.next === 'string' ? body.next.trim() : '';
+    if (next.length < 6) return error('নতুন পাসকোড অন্তত ৬ অক্ষরের হতে হবে।');
+    const auth = await getAdminAuth(db);
+    if (!auth) return error('অ্যাডমিন পাসকোড এখনো সেট করা হয়নি।', 409);
+    const valid = equalBytes(
+      decodeBase64Url(auth.password_hash),
+      await hashPassword(current, decodeBase64Url(auth.salt)),
+    );
+    if (!valid) return error('বর্তমান পাসকোডটি সঠিক নয়।', 401);
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const hash = await hashPassword(next, salt);
+    await db
+      .prepare('UPDATE admin_auth SET salt = ?, password_hash = ?, failed_attempts = 0, locked_until = NULL WHERE id = 1')
+      .bind(encodeBase64Url(salt), encodeBase64Url(hash))
+      .run();
+    return json({ ok: true });
+  }
+
+  if (pathname.startsWith('/api/admin/')) {
+    const authError = await requireAdmin(request, env);
+    if (authError) return authError;
+
+    if (pathname === '/api/admin/state' && request.method === 'GET') {
+      return json(await getAdminState(db));
+    }
+    if (pathname === '/api/admin/backup' && request.method === 'PUT') {
+      return handleBackup(request, db);
+    }
+    if (pathname === '/api/admin/media' && request.method === 'POST') {
+      const form = await request.formData();
+      const file = form.get('file');
+      if (!(file instanceof File)) return error('একটি ছবি নির্বাচন করুন।');
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        return error('শুধু JPEG, PNG বা WebP ছবি আপলোড করা যাবে।');
+      }
+      if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+        return error('ছবির আকার সর্বোচ্চ ৫ MB হতে পারবে।');
+      }
+      const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+      const key = `product-media/${crypto.randomUUID()}.${extension}`;
+      await env.MEDIA.put(key, await file.arrayBuffer(), {
+        httpMetadata: {
+          contentType: file.type,
+          cacheControl: 'public, max-age=31536000, immutable',
+        },
+      });
+      return json({ url: `/api/media/${key}` }, 201);
+    }
+
+    const recordMatch = pathname.match(/^\/api\/admin\/records\/([^/]+)\/([^/]+)$/);
+    if (recordMatch) {
+      const kind = decodeURIComponent(recordMatch[1]) as RecordKind;
+      const id = decodeURIComponent(recordMatch[2]);
+      if (!ALLOWED_RECORD_KINDS.includes(kind) || !id || id.length > 100) {
+        return error('রেকর্ডের ধরন বা আইডি সঠিক নয়.');
+      }
+      if (request.method === 'PUT') {
+        const raw = await request.text();
+        if (raw.length > 1_000_000) return error('রেকর্ডের আকার খুব বড়।', 413);
+        let value: unknown;
+        try {
+          value = JSON.parse(raw);
+        } catch {
+          return error('রেকর্ডের JSON সঠিক নয়।');
+        }
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          return error('রেকর্ডের তথ্য সঠিক নয়।');
+        }
+        await db.batch([putRecord(db, kind, id, value)]);
+        return json({ ok: true });
+      }
+      if (request.method === 'DELETE') {
+        await db.prepare('DELETE FROM store_records WHERE kind = ? AND id = ?').bind(kind, id).run();
+        return json({ ok: true });
+      }
+    }
+    return error('API route পাওয়া যায়নি।', 404);
+  }
+
+  return error('API route পাওয়া যায়নি।', 404);
+}
+
+export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
+  try {
+    return await route(request, env);
+  } catch (cause) {
+    console.error('Cloudflare API request failed:', cause);
+    return error('সার্ভারে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।', 500);
+  }
+};

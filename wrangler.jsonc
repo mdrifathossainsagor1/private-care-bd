@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "private-care-bd",
+  "compatibility_date": "2026-12-27",
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "private-care-bd",
+      "database_id": "9e91122a-e3e8-4d7c-9636-2868e304979d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "private-care-bd-media"
+    }
+  ]
+}

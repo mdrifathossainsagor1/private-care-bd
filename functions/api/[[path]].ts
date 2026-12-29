@@ -899,7 +899,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         secretKey: String(raw.secretKey || '').trim().slice(0, 120),
         defaultWeight: Math.max(0.1, Number(raw.defaultWeight) || 1),
       };
-      await putRecord(db, 'courierSettings', 'global', settings);
+      await putRecord(db, 'courierSettings', 'global', settings).run();
       return json(settings);
     }
     if (pathname === '/api/admin/courier/settings' && request.method === 'GET') {

@@ -51,7 +51,7 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
   return (
     <div className="bg-[#181114] border border-[#34252B] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-xl shadow-black/40">
       {/* Interactive 3D Stage */}
-      <div className="lg:col-span-7 bg-[radial-gradient(circle_at_center,#2B1921_0%,#150E11_72%,#0F0A0C_100%)] min-h-[340px] sm:min-h-[390px] flex flex-col items-center justify-between p-5 sm:p-7 select-none relative overflow-hidden border-b lg:border-b-0 lg:border-r border-[#34252B]">
+      <div className="lg:col-span-7 bg-[radial-gradient(circle_at_center,#FFF1F5_0%,#FBE5EC_72%,#FFF9FA_100%)] min-h-[340px] sm:min-h-[390px] flex flex-col items-center justify-between p-5 sm:p-7 select-none relative overflow-hidden border-b lg:border-b-0 lg:border-r border-[#34252B]">
         <div className="w-full flex items-center justify-between text-xs text-[#D4C3C7]">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <RotateCw className="w-3.5 h-3.5 text-[#D8B47A]" />

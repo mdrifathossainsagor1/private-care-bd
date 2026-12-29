@@ -32,42 +32,66 @@
 
   /* Light romantic theme: current dark utility colors are remapped globally,
      including admin surfaces, without changing component structure. */
-  body [class~="bg-[#0F0A0C]"] { background-color: #FFF9FA !important; }
-  body [class~="bg-[#0B0709]"] { background-color: #FFF5F7 !important; }
-  body [class~="bg-[#150E11]"] { background-color: #FFF8FA !important; }
-  body [class~="bg-[#181114]"] { background-color: #FFFDFD !important; }
-  body [class~="bg-[#22181C]"] { background-color: #FDF1F4 !important; }
-  body [class~="bg-[#120C0E]"] { background-color: #FFF9FA !important; }
-  body [class~="bg-[#1E1518]"] { background-color: #F9E4EA !important; }
-  body [class~="bg-[#26171E]"] { background-color: #FCEAF0 !important; }
-  body [class~="bg-[#2A1D21]"] { background-color: #F8DEE6 !important; }
-  body [class~="bg-[#2B141A]"] { background-color: #FFEAF0 !important; }
-  body [class~="bg-[#1F1711]"] { background-color: #FFF7E9 !important; }
-  body [class~="bg-[#12201A]"] { background-color: #EAF8F1 !important; }
+  body [class*="bg-[#0F0A0C]"] { background-color: #FFF9FA !important; }
+  body [class*="bg-[#0B0709]"] { background-color: #FFF5F7 !important; }
+  body [class*="bg-[#150E11]"] { background-color: #FFF8FA !important; }
+  body [class*="bg-[#181114]"] { background-color: #FFFDFD !important; }
+  body [class*="bg-[#22181C]"] { background-color: #FDF1F4 !important; }
+  body [class*="bg-[#120C0E]"] { background-color: #FFF9FA !important; }
+  body [class*="bg-[#1E1518]"] { background-color: #F9E4EA !important; }
+  body [class*="bg-[#26171E]"] { background-color: #FCEAF0 !important; }
+  body [class*="bg-[#2A1D21]"] { background-color: #F8DEE6 !important; }
+  body [class*="bg-[#2B141A]"] { background-color: #FFEAF0 !important; }
+  body [class*="bg-[#1F1711]"] { background-color: #FFF7E9 !important; }
+  body [class*="bg-[#12201A]"] { background-color: #EAF8F1 !important; }
+  body [class*="bg-[#221117]"] { background-color: #FFF1F5 !important; }
+  body [class*="bg-[#140D10]"] { background-color: #FDF1F4 !important; }
+  body [class*="bg-[#1A1215]"] { background-color: #FDF1F4 !important; }
+  body [class*="bg-[#180E12]"] { background-color: #FFF5F7 !important; }
+  body [class*="bg-[#2A1C22]"] { background-color: #F9E4EA !important; }
+  body [class*="bg-[#0E5739]"] { background-color: #3F9C78 !important; }
 
-  body [class~="text-[#F6EFEF]"] { color: #3D2931 !important; }
-  body [class~="text-[#F2EEEC]"] { color: #3D2931 !important; }
-  body [class~="text-[#D4C3C7]"] { color: #6F5961 !important; }
-  body [class~="text-[#B8A6AC]"] { color: #7B626A !important; }
-  body [class~="text-[#9F8A90]"] { color: #846C73 !important; }
-  body [class~="text-[#7E6A70]"] { color: #9A7782 !important; }
-  body [class~="text-[#D8B47A]"] { color: #B56A7C !important; }
-  body [class~="text-[#E5C996]"] { color: #916B3E !important; }
-  body [class~="text-[#5CC899]"] { color: #318565 !important; }
-  body [class~="text-[#F28C9A]"] { color: #B84C63 !important; }
-  body [class~="text-[#E24B84]"] { color: #B83C68 !important; }
+  body [class*="text-[#F6EFEF]"] { color: #3D2931 !important; }
+  body [class*="text-[#F2EEEC]"] { color: #3D2931 !important; }
+  body [class*="text-[#D4C3C7]"] { color: #6F5961 !important; }
+  body [class*="text-[#B8A6AC]"] { color: #7B626A !important; }
+  body [class*="text-[#9F8A90]"] { color: #846C73 !important; }
+  body [class*="text-[#7E6A70]"] { color: #9A7782 !important; }
+  body [class*="text-[#D8B47A]"] { color: #B56A7C !important; }
+  body [class*="text-[#E5C996]"] { color: #916B3E !important; }
+  body [class*="text-[#5CC899]"] { color: #318565 !important; }
+  body [class*="text-[#F28C9A]"] { color: #B84C63 !important; }
+  body [class*="text-[#E24B84]"] { color: #B83C68 !important; }
 
-  body [class~="border-[#34252B]"] { border-color: #EAD9DE !important; }
-  body [class~="border-[#3E2B32]"] { border-color: #E5CBD3 !important; }
-  body [class~="border-[#4B363E]"] { border-color: #DDBFC8 !important; }
-  body [class~="border-[#5B2532]"] { border-color: #D9AAB5 !important; }
-  body [class~="border-[#4D3B22]"] { border-color: #E7D3AF !important; }
-  body [class~="border-[#284E3F]"] { border-color: #BCDCCB !important; }
+  body [class*="border-[#34252B]"] { border-color: #EAD9DE !important; }
+  body [class*="border-[#3E2B32]"] { border-color: #E5CBD3 !important; }
+  body [class*="border-[#3E2C33]"] { border-color: #E5CBD3 !important; }
+  body [class*="border-[#4B363E]"] { border-color: #DDBFC8 !important; }
+  body [class*="border-[#5B2532]"] { border-color: #D9AAB5 !important; }
+  body [class*="border-[#4D3B22]"] { border-color: #E7D3AF !important; }
+  body [class*="border-[#284E3F]"] { border-color: #BCDCCB !important; }
+  body [class*="border-[#492532]"] { border-color: #E6C9D1 !important; }
+  body [class*="border-[#3A2930]"] { border-color: #E4CCD3 !important; }
+  body [class*="border-[#3B212A]"] { border-color: #E6C9D1 !important; }
+  body [class*="border-[#2C5242]"] { border-color: #BCDCCB !important; }
+  body [class*="border-[#2C5A46]"] { border-color: #BCDCCB !important; }
 
-  body [class~="bg-[#8F2644]"] { background-color: #C95D78 !important; }
-  body [class~="bg-[#6F1C34]"] { background-color: #A84460 !important; }
-  body [class~="bg-[#1C5B43]"] { background-color: #3F9C78 !important; }
-  body [class~="bg-[#237052]"] { background-color: #318565 !important; }
+  body [class*="bg-[#8F2644]"] { background-color: #C95D78 !important; }
+  body [class*="bg-[#6F1C34]"] { background-color: #A84460 !important; }
+  body [class*="bg-[#1C5B43]"] { background-color: #3F9C78 !important; }
+  body [class*="bg-[#237052]"] { background-color: #318565 !important; }
+
+  body [class*="from-[#0F0A0C]"] { --tw-gradient-from: #FFF9FA !important; }
+  body [class*="from-[#22181C]"] { --tw-gradient-from: #FDF1F4 !important; }
+  body [class*="from-[#12201A]"] { --tw-gradient-from: #EAF8F1 !important; }
+  body [class*="via-[#180E12]"] { --tw-gradient-via: #FFF5F7 !important; }
+  body [class*="via-[#1A1215]"] { --tw-gradient-via: #FDF1F4 !important; }
+  body [class*="via-[#15241E]"] { --tw-gradient-via: #EDF8F3 !important; }
+  body [class*="via-[#172821]"] { --tw-gradient-via: #EDF8F3 !important; }
+  body [class*="to-[#0F0A0C]"] { --tw-gradient-to: #FFF9FA !important; }
+  body [class*="to-[#140D10]"] { --tw-gradient-to: #FDF1F4 !important; }
+  body [class*="to-[#1A1612]"] { --tw-gradient-to: #FFF7E9 !important; }
+  body [class*="to-[#1E1712]"] { --tw-gradient-to: #FFF7E9 !important; }
 
   html { color-scheme: light; }
   body { background-color: #FFF9FA !important; color: #3D2931 !important; }

@@ -19,7 +19,6 @@ import { DiscreetBox3D } from '../components/DiscreetBox3D';
 import { GoldSparkButton } from '../components/GoldSparkButton';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { OrderForm } from '../components/OrderForm';
-import { ZeroAdvanceBanner } from '../components/ZeroAdvanceBanner';
 
 interface ProductLandingPageProps {
   product: Product;
@@ -344,13 +343,6 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
               </button>
             </div>
 
-            {/* Zero-Advance Reassurance */}
-            <ZeroAdvanceBanner
-              variant="compact"
-              title="১ টাকাও অগ্রিম দেওয়া লাগবে না — পণ্য হাতে পেয়ে তারপর টাকা দিবেন"
-              subtitle="প্রোডাক্ট হাতে পেয়ে প্যাকেট ও সিল দেখে তারপর ডেলিভারি ম্যানের কাছে মূল্য পরিশোধ করবেন। কোনো অগ্রিম চার্জের ঝুঁকি নেই।"
-            />
-
             <div className="grid grid-cols-2 gap-3 text-xs text-[#D4C3C7]">
               <div className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-[#D8B47A] shrink-0" />
@@ -538,14 +530,6 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         className="bg-[#150E11] border-t border-[#34252B] py-20 sm:py-28 scroll-mt-16"
       >
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="max-w-3xl mx-auto mb-8">
-            <ZeroAdvanceBanner
-              variant="inline"
-              title="১ টাকাও অগ্রিম দেওয়া লাগবে না — পণ্য হাতে পেয়ে তারপর টাকা দিবেন"
-              subtitle="নিচের ফর্মটি পূরণ করে নিশ্চিন্তে অর্ডার করুন। ডেলিভারির সময় পণ্য দেখে মূল্য পরিশোধ করবেন—অথবা চাইলে কুপন কোড ব্যবহার করে বিশেষ ছাড় নিন।"
-            />
-          </div>
-
           <div className="text-center max-w-2xl mx-auto mb-10">
             <h2 className="font-serif-bn text-2xl sm:text-4xl font-semibold text-[#F6EFEF]">
               মাত্র ৩০ সেকেন্ডে অর্ডার কনফার্ম করুন

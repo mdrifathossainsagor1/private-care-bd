@@ -164,7 +164,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* 3. Featured Collection Grid */}
-      <section id="collection" className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 sm:pt-20 scroll-mt-20">
+      <section id="collection" className="max-w-6xl mx-auto px-4 sm:px-6 pt-20 sm:pt-28 pb-8 scroll-mt-20">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-10">
           <div>
             <p className="text-xs font-medium text-[#D8B47A] mb-1.5">এক্সক্লুসিভ কালেকশন</p>
@@ -296,7 +296,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       {/* 4. Discreet Packaging & Zero-Advance Trust Story */}
       <section
         id="promise"
-        className="cv-auto max-w-6xl mx-auto px-4 sm:px-6 pt-20 sm:pt-24 scroll-mt-20 space-y-6"
+        className="cv-auto max-w-6xl mx-auto px-4 sm:px-6 pt-24 sm:pt-32 pb-10 scroll-mt-20 space-y-6"
       >
         <ZeroAdvanceBanner
           variant="inline"
@@ -378,7 +378,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* 4.5 Couple Lifestyle Editorial Spotlight */}
-      <section className="cv-auto max-w-6xl mx-auto px-4 sm:px-6 pt-16 sm:pt-20">
+      <section className="cv-auto max-w-6xl mx-auto px-4 sm:px-6 pt-20 sm:pt-28 pb-10">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="group bg-[#181114] border border-[#34252B] rounded-2xl overflow-hidden flex flex-col">
             <div className="aspect-[4/3] overflow-hidden bg-[#22181C]">

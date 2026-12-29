@@ -17,6 +17,7 @@ export const CartDrawer: React.FC = () => {
     removeFromCart,
     clearCart,
     paymentSettings,
+    products,
   } = useStore();
 
   const [step, setStep] = useState<'cart' | 'checkout'>('cart');
@@ -52,6 +53,9 @@ export const CartDrawer: React.FC = () => {
     paymentSettings.freeDeliveryThreshold > 0
       ? Math.max(0, paymentSettings.freeDeliveryThreshold - cartSubtotal)
       : 0;
+  const hasFreeDeliveryProduct = cart.some((item) =>
+    products.some((product) => product.id === item.productId && product.freeDelivery),
+  );
 
   const handleOrderSuccess = (_order: Order) => {
     clearCart();
@@ -118,9 +122,13 @@ export const CartDrawer: React.FC = () => {
             </div>
           ) : step === 'cart' ? (
             <div className="space-y-4">
-              {paymentSettings.freeDeliveryThreshold > 0 && (
+              {(hasFreeDeliveryProduct || paymentSettings.freeDeliveryThreshold > 0) && (
                 <div className="bg-[#181114] border border-[#34252B] rounded-md px-3.5 py-2.5 text-xs text-[#D4C3C7]">
-                  {remainingForFree === 0 ? (
+                  {hasFreeDeliveryProduct ? (
+                    <span className="font-semibold text-[#5CC899]">
+                      এই ব্যাগের ফ্রি ডেলিভারি পণ্য রয়েছে—সারাদেশে ডেলিভারি চার্জ ৳০।
+                    </span>
+                  ) : remainingForFree === 0 ? (
                     <span className="font-semibold text-[#5CC899]">
                       অভিনন্দন! আপনার অর্ডারে সারাদেশে ফ্রি ডেলিভারি প্রযোজ্য।
                     </span>

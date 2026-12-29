@@ -21,6 +21,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({
 }) => {
   const {
     paymentSettings,
+    products,
     savedProfile,
     clearSavedCustomerProfile,
     computeDeliveryCharge,
@@ -79,11 +80,12 @@ export const OrderForm: React.FC<OrderFormProps> = ({
     : null;
   const discountAmount = activeCouponCheck?.ok ? activeCouponCheck.discountAmount || 0 : 0;
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-  const deliveryCharge = computeDeliveryCharge(discountedSubtotal);
+  const deliveryCharge = computeDeliveryCharge(discountedSubtotal, items);
   const total = discountedSubtotal + deliveryCharge;
   const qualifiesFreeDelivery =
-    paymentSettings.freeDeliveryThreshold > 0 &&
-    discountedSubtotal >= paymentSettings.freeDeliveryThreshold;
+    items.some((item) => products.some((p) => p.id === item.productId && p.freeDelivery)) ||
+    (paymentSettings.freeDeliveryThreshold > 0 &&
+      discountedSubtotal >= paymentSettings.freeDeliveryThreshold);
 
   // Clear applied coupon if cart changes make it invalid
   useEffect(() => {

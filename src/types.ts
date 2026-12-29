@@ -39,6 +39,7 @@ export interface Product {
   stock: number;
   featured: boolean;
   active: boolean;
+  freeDelivery?: boolean;
   image: string;
   gallery: string[];
   discreetLabel: string;

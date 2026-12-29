@@ -156,7 +156,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       </div>
 
       {/* Section 1: Landing-Page Style Hero Split */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-14">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-20 sm:pb-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Sticky Editorial Gallery */}
           <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-3">
@@ -209,6 +209,24 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
                   </>
                 )}
               </div>
+
+              {product.freeDelivery && (
+                <div className="mt-4 rounded-xl border-2 border-[#C95D78] bg-gradient-to-r from-[#FFF1F5] to-[#FFE4EC] px-5 py-4 shadow-lg shadow-[#C95D78]/15">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-full bg-[#C95D78] text-white flex items-center justify-center shrink-0">
+                      <Truck className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-lg sm:text-xl font-bold text-[#A84460]">
+                        এই পণ্যটি ফ্রি ডেলিভারি
+                      </p>
+                      <p className="text-xs sm:text-sm text-[#6F5961] mt-0.5">
+                        সারাদেশে ডেলিভারি চার্জ একদম ৳০
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <h1 className="mt-2.5 font-serif-bn text-[clamp(1.75rem,3.3vw,2.6rem)] font-semibold leading-[1.22] text-[#F6EFEF]">
                 {product.heroHeadline}
@@ -341,7 +359,9 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
               <div className="flex items-center gap-2">
                 <Truck className="w-4 h-4 text-[#D8B47A] shrink-0" />
                 <span>
-                  {paymentSettings.freeDeliveryThreshold > 0
+                  {product.freeDelivery
+                    ? 'এই পণ্যটি ফ্রি ডেলিভারি'
+                    : paymentSettings.freeDeliveryThreshold > 0
                     ? `${formatBDT(paymentSettings.freeDeliveryThreshold)}+ অর্ডারে ফ্রি ডেলিভারি`
                     : 'সারাদেশে এক কুরিয়ার চার্জ'}
                 </span>
@@ -353,7 +373,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
 
       {/* Section 2: Editorial Story & Numbered Benefits */}
       <section className="bg-[#150E11] border-y border-[#34252B]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
           <div className="max-w-2xl mb-12">
             <p className="text-xs font-medium text-[#D8B47A] mb-1.5">কেন এটি বিশেষ</p>
             <h2 className="font-serif-bn text-2xl sm:text-3xl font-semibold text-[#F6EFEF] leading-snug">
@@ -403,7 +423,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       </section>
 
       {/* Section 3: Ingredients & Usage Ritual */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="bg-[#181114] border border-[#34252B] rounded-2xl p-6 sm:p-8">
             <p className="text-xs font-medium text-[#D8B47A] mb-1.5">উপাদান ও যা থাকবে</p>
@@ -515,7 +535,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       {/* Section 6: Embedded Express Order Form */}
       <section
         id="express-order"
-        className="bg-[#150E11] border-t border-[#34252B] py-16 sm:py-20 scroll-mt-16"
+        className="bg-[#150E11] border-t border-[#34252B] py-20 sm:py-28 scroll-mt-16"
       >
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="max-w-3xl mx-auto mb-8">

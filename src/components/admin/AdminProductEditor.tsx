@@ -38,6 +38,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   );
   const [active, setActive] = useState(initial?.active ?? true);
   const [featured, setFeatured] = useState(initial?.featured ?? true);
+  const [freeDelivery, setFreeDelivery] = useState(initial?.freeDelivery ?? false);
 
   const [heroHeadline, setHeroHeadline] = useState(initial?.heroHeadline || '');
   const [heroSubheadline, setHeroSubheadline] = useState(initial?.heroSubheadline || '');
@@ -250,6 +251,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       stock: Math.max(0, Math.round(Number(stock) || 0)),
       featured,
       active,
+      freeDelivery,
       image: cleanImage,
       gallery: Array.from(new Set([cleanImage, ...galleryImages].filter(Boolean))),
       storyImages,
@@ -324,6 +326,20 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 className={`${fieldCls} h-10`}
               />
             </div>
+            <label className="sm:col-span-2 flex items-center gap-3 rounded-lg border border-[#34252B] bg-[#120C0E] px-4 py-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={freeDelivery}
+                onChange={(e) => setFreeDelivery(e.target.checked)}
+                className="w-4 h-4 accent-[#8F2644]"
+              />
+              <span>
+                <span className="block text-xs font-semibold">এই পণ্যে ফ্রি ডেলিভারি</span>
+                <span className="block text-[11px] text-[#9F8A90] mt-0.5">
+                  চালু থাকলে এই পণ্য অর্ডার করলে সারাদেশে ডেলিভারি চার্জ লাগবে না।
+                </span>
+              </span>
+            </label>
             <div>
               <label className="block text-xs font-semibold mb-1">ইংরেজি সাবটাইটেল</label>
               <input

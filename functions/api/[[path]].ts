@@ -604,8 +604,12 @@ async function createOrder(request: Request, env: Env, db: D1Database): Promise<
   }
 
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  const hasFreeDeliveryProduct = verifiedItems.some((item) =>
+    allProducts.some((product) => product.id === item.productId && product.freeDelivery),
+  );
   const deliveryCharge =
-    settings.freeDeliveryThreshold > 0 && discountedSubtotal >= settings.freeDeliveryThreshold
+    hasFreeDeliveryProduct ||
+    (settings.freeDeliveryThreshold > 0 && discountedSubtotal >= settings.freeDeliveryThreshold)
       ? 0
       : settings.courierCharge;
   const now = new Date().toISOString();

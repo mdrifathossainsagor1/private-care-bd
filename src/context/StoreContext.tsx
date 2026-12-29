@@ -134,7 +134,7 @@ interface StoreContextValue {
   saveCustomerProfile: (profile: SavedCustomerProfile) => void;
   clearSavedCustomerProfile: () => void;
   // Delivery & Coupon
-  computeDeliveryCharge: (subtotal: number) => number;
+  computeDeliveryCharge: (subtotal: number, items?: OrderItem[]) => number;
   validateCoupon: (code: string, subtotal: number) => CouponValidationResult;
   // Orders & Reviews
   placeOrder: (payload: PlaceOrderPayload) => Promise<PlaceOrderResult>;
@@ -400,7 +400,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const cartSubtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   const computeDeliveryCharge = useCallback(
-    (subtotal: number) => {
+    (subtotal: number, items?: OrderItem[]) => {
+      if (
+        items?.some((item) =>
+          products.some((product) => product.id === item.productId && product.freeDelivery),
+        )
+      ) {
+        return 0;
+      }
       if (
         paymentSettings.freeDeliveryThreshold > 0 &&
         subtotal >= paymentSettings.freeDeliveryThreshold
@@ -409,7 +416,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       return paymentSettings.courierCharge;
     },
-    [paymentSettings],
+    [paymentSettings, products],
   );
 
   const validateCoupon = useCallback(

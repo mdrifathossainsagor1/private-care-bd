@@ -1302,6 +1302,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   <h2 className="text-sm font-semibold">Steadfast Courier API</h2>
                   <p className="text-xs text-[#9F8A90] mt-1">
                     API key ও secret key server-side D1 record-এ সংরক্ষিত হবে। Browser-এ key প্রকাশ হবে না।
+                    Current official API host Packzy merchant dashboard-এর key ব্যবহার করবে।
                   </p>
                 </div>
                 <label className="flex items-center gap-2 text-xs font-medium">

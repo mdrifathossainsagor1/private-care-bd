@@ -413,7 +413,7 @@ async function steadfastRequest(
   if (!settings.enabled || !settings.apiKey || !settings.secretKey) {
     throw new Error('Steadfast API key ও secret key সংরক্ষণ করে integration চালু করুন।');
   }
-  const response = await fetch(`https://portal.steadfastcourier.com${path}`, {
+  const response = await fetch(`https://portal.packzy.com${path}`, {
     ...init,
     headers: {
       'Api-Key': settings.apiKey,

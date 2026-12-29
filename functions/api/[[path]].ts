@@ -426,6 +426,9 @@ async function steadfastRequest(
     },
   });
   const raw = await response.json().catch(() => null);
+  if (response.status === 429) {
+    throw new Error('Steadfast API rate limit reached (429). Try again later.');
+  }
   if (
     !response.ok ||
     (raw &&

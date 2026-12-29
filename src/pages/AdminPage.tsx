@@ -386,9 +386,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       setCourierRawResult(result.raw ? JSON.stringify(result.raw) : '');
       showToast(message, delivery === null || delivery === undefined ? 'error' : 'success');
     } catch (error) {
+      const message = error instanceof Error ? error.message : '';
       setCourierSuccessByOrder((prev) => ({
         ...prev,
-        [order.id]: 'Delivery success error',
+        [order.id]: message.includes('429')
+          ? 'Delivery success rate limited'
+          : 'Delivery success error',
       }));
       showToast(
         error instanceof Error ? error.message : 'Delivery success check ব্যর্থ।',

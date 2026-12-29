@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  DEFAULT_COURIER_SETTINGS,
   DEFAULT_PAYMENT_SETTINGS,
   DEFAULT_SITE_SETTINGS,
   IMAGE_LIBRARY,
@@ -8,6 +9,7 @@ import { storeApi, type StoreRecordKind } from '../api/storeApi';
 import {
   CartItem,
   Coupon,
+  CourierSettings,
   CourierProvider,
   CustomerReview,
   DeliveryZone,
@@ -178,6 +180,8 @@ interface StoreContextValue {
   deleteOrder: (id: string) => void;
   savePaymentSettings: (settings: PaymentSettings) => void;
   saveSiteSettings: (settings: SiteSettings) => void;
+  courierSettings: CourierSettings;
+  saveCourierSettings: (settings: CourierSettings) => void;
   exportBackup: () => StoreBackup;
   importBackup: (json: string) => Promise<{ ok: boolean; error?: string }>;
 }
@@ -198,6 +202,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [paymentSettings, setPaymentSettings] =
     useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [courierSettings, setCourierSettings] = useState<CourierSettings>(
+    DEFAULT_COURIER_SETTINGS,
+  );
   const [cart, setCart] = useState<CartItem[]>(() =>
     readStorage<CartItem[]>(STORAGE_KEYS.cart, []),
   );
@@ -244,6 +251,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setRestockLogs(adminState.restockLogs);
           setPaymentSettings(adminState.paymentSettings);
           setSiteSettings(adminState.siteSettings);
+          setCourierSettings(adminState.courierSettings || DEFAULT_COURIER_SETTINGS);
         }
       } catch (error) {
         if (!cancelled) {
@@ -328,6 +336,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setRestockLogs(state.restockLogs);
     setPaymentSettings(state.paymentSettings);
     setSiteSettings(state.siteSettings);
+    setCourierSettings(state.courierSettings || DEFAULT_COURIER_SETTINGS);
   }, []);
 
   const uploadMedia = useCallback(async (file: File) => {
@@ -978,6 +987,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [persistRecord, showToast],
   );
 
+  const saveCourierSettings = useCallback(
+    (settings: CourierSettings) => {
+      setCourierSettings(settings);
+      void storeApi
+        .saveCourierSettings(settings)
+        .then(() => showToast('Steadfast API সেটিংস সংরক্ষিত হয়েছে'))
+        .catch((error) =>
+          showToast(
+            error instanceof Error ? error.message : 'Steadfast সেটিংস সংরক্ষণ ব্যর্থ।',
+            'error',
+          ),
+        );
+    },
+    [showToast],
+  );
+
   const exportBackup = useCallback((): StoreBackup => {
     return {
       version: 3,
@@ -1085,6 +1110,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         deleteOrder,
         savePaymentSettings,
         saveSiteSettings,
+        courierSettings,
+        saveCourierSettings,
         exportBackup,
         importBackup,
       }}

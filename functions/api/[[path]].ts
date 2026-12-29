@@ -6,6 +6,7 @@ import {
 } from '../../src/data/defaults';
 import type {
   Coupon,
+  CourierSettings,
   CustomerReview,
   Order,
   PaymentSettings,
@@ -77,7 +78,8 @@ type RecordKind =
   | 'restockLogs'
   | 'paymentSettings'
   | 'siteSettings'
-  | 'system';
+  | 'system'
+  | 'courierSettings';
 
 interface RecordRow {
   kind: RecordKind;
@@ -360,7 +362,7 @@ async function listRecords<T>(db: D1Database, kind: RecordKind): Promise<T[]> {
 }
 
 async function getAdminState(db: D1Database): Promise<StoreBackup> {
-  const [products, orders, coupons, reviews, restockLogs, paymentSettings, siteSettings] =
+  const [products, orders, coupons, reviews, restockLogs, paymentSettings, siteSettings, courierSettings] =
     await Promise.all([
       listRecords<Product>(db, 'products'),
       listRecords<Order>(db, 'orders'),
@@ -369,6 +371,7 @@ async function getAdminState(db: D1Database): Promise<StoreBackup> {
       listRecords<RestockLogEntry>(db, 'restockLogs'),
       getRecord<PaymentSettings>(db, 'paymentSettings', 'global'),
       getRecord<SiteSettings>(db, 'siteSettings', 'global'),
+      getRecord<CourierSettings>(db, 'courierSettings', 'global'),
     ]);
   return {
     version: 3,
@@ -380,7 +383,60 @@ async function getAdminState(db: D1Database): Promise<StoreBackup> {
     restockLogs,
     paymentSettings: paymentSettings || DEFAULT_PAYMENT_SETTINGS,
     siteSettings: siteSettings || DEFAULT_SITE_SETTINGS,
+    courierSettings: courierSettings || {
+      enabled: false,
+      apiKey: '',
+      secretKey: '',
+      defaultWeight: 1,
+    },
   };
+}
+
+function findValue(raw: unknown, keys: string[]): unknown {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const record = raw as Record<string, unknown>;
+  for (const key of keys) {
+    if (record[key] !== undefined) return record[key];
+  }
+  for (const value of Object.values(record)) {
+    const nested = findValue(value, keys);
+    if (nested !== undefined) return nested;
+  }
+  return undefined;
+}
+
+async function steadfastRequest(
+  settings: CourierSettings,
+  path: string,
+  init: RequestInit = {},
+): Promise<unknown> {
+  if (!settings.enabled || !settings.apiKey || !settings.secretKey) {
+    throw new Error('Steadfast API key ও secret key সংরক্ষণ করে integration চালু করুন।');
+  }
+  const response = await fetch(`https://portal.steadfastcourier.com${path}`, {
+    ...init,
+    headers: {
+      'Api-Key': settings.apiKey,
+      'Secret-Key': settings.secretKey,
+      'Content-Type': 'application/json',
+      ...(init.headers || {}),
+    },
+  });
+  const raw = await response.json().catch(() => null);
+  if (
+    !response.ok ||
+    (raw &&
+      typeof raw === 'object' &&
+      'status' in raw &&
+      Number((raw as Record<string, unknown>).status) >= 400)
+  ) {
+    throw new Error(
+      raw && typeof raw === 'object' && 'message' in raw
+        ? String(raw.message)
+        : `Steadfast API অনুরোধ ব্যর্থ (${response.status})।`,
+    );
+  }
+  return raw;
 }
 
 async function getAdminAuth(db: D1Database): Promise<AdminAuthRow | null> {
@@ -834,6 +890,75 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     if (pathname === '/api/admin/state' && request.method === 'GET') {
       return json(await getAdminState(db));
+    }
+    if (pathname === '/api/admin/courier/settings' && request.method === 'PUT') {
+      const raw = await request.json() as Partial<CourierSettings>;
+      const settings: CourierSettings = {
+        enabled: Boolean(raw.enabled),
+        apiKey: cleanText(String(raw.apiKey || ''), 120),
+        secretKey: cleanText(String(raw.secretKey || ''), 120),
+        defaultWeight: Math.max(0.1, Number(raw.defaultWeight) || 1),
+      };
+      await putRecord(db, 'courierSettings', 'global', settings);
+      return json(settings);
+    }
+    if (pathname === '/api/admin/courier/create' && request.method === 'POST') {
+      const body = await request.json() as { orderId?: string };
+      const order = await getRecord<Order>(db, 'orders', cleanText(body.orderId || '', 64));
+      const settings = await getRecord<CourierSettings>(db, 'courierSettings', 'global');
+      if (!order) return error('অর্ডারটি পাওয়া যায়নি।', 404);
+      if (!settings) return error('Steadfast সেটিংস সংরক্ষণ করুন।', 409);
+      const raw = await steadfastRequest(settings, '/api/v1/create_order', {
+        method: 'POST',
+        body: JSON.stringify({
+          invoice: order.id,
+          recipient_name: order.customerName,
+          recipient_phone: order.customerPhone,
+          recipient_address: `${order.customerAddress}, ${order.district}`,
+          cod_amount: order.total,
+          note: order.customerNote || 'Private Care BD order',
+        }),
+      });
+      const trackingCode = String(
+        findValue(raw, ['tracking_code', 'trackingCode', 'consignment_id', 'consignmentId']) || '',
+      ).trim();
+      if (!trackingCode) return error('Steadfast থেকে ট্র্যাকিং কোড পাওয়া যায়নি।', 502);
+      await putRecord(db, 'orders', order.id, {
+        ...order,
+        courierProvider: 'Steadfast',
+        courierTrackingId: trackingCode,
+        updatedAt: new Date().toISOString(),
+      });
+      return json({ ok: true, trackingCode, raw });
+    }
+    const statusMatch = pathname.match(/^\/api\/admin\/courier\/status\/([^/]+)$/);
+    if (statusMatch && request.method === 'GET') {
+      const settings = await getRecord<CourierSettings>(db, 'courierSettings', 'global');
+      if (!settings) return error('Steadfast সেটিংস সংরক্ষণ করুন।', 409);
+      const trackingCode = decodeURIComponent(statusMatch[1]);
+      const raw = await steadfastRequest(
+        settings,
+        `/api/v1/get_status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
+      );
+      const status = String(findValue(raw, ['delivery_status', 'status', 'deliveryStatus']) || '');
+      return json({ ok: true, status, raw });
+    }
+    if (pathname === '/api/admin/courier/rate' && request.method === 'POST') {
+      const body = await request.json() as { district?: string; area?: string };
+      const settings = await getRecord<CourierSettings>(db, 'courierSettings', 'global');
+      if (!settings) return error('Steadfast সেটিংস সংরক্ষণ করুন।', 409);
+      const raw = await steadfastRequest(settings, '/api/v1/get_delivery_charge', {
+        method: 'POST',
+        body: JSON.stringify({
+          recipient_district: cleanText(body.district || '', 80),
+          recipient_city: cleanText(body.district || '', 80),
+          recipient_area: cleanText(body.area || '', 120),
+          recipient_zone: cleanText(body.area || '', 120),
+          recipient_country: 'Bangladesh',
+        }),
+      });
+      const charge = Number(findValue(raw, ['delivery_charge', 'deliveryCharge', 'charge', 'delivery_rate']));
+      return json({ ok: true, deliveryCharge: Number.isFinite(charge) ? charge : undefined, raw });
     }
     if (pathname === '/api/admin/backup' && request.method === 'PUT') {
       return handleBackup(request, db, env, new URL(request.url).origin);

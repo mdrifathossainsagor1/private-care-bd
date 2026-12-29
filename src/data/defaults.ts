@@ -40,6 +40,13 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
     'আমাদের প্রতিটি অর্ডারে সম্পূর্ণ ক্যাশ অন ডেলিভারি সুবিধা রয়েছে। আগে ১ টাকাও অগ্রিম দেওয়া লাগবে না—পণ্য হাতে পেয়ে সিল ও প্যাকেজিং ভালোভাবে দেখে তারপর ডেলিভারি ম্যানের কাছে মূল্য পরিশোধ করবেন।',
 };
 
+export const DEFAULT_COURIER_SETTINGS = {
+  enabled: false,
+  apiKey: '',
+  secretKey: '',
+  defaultWeight: 1,
+};
+
 export const DEFAULT_COUPONS: Coupon[] = [];
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {

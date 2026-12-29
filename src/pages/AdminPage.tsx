@@ -26,8 +26,10 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { storeApi } from '../api/storeApi';
 import {
   CourierProvider,
+  CourierSettings,
   Order,
   OrderStatus,
   PaymentSettings,
@@ -103,6 +105,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     deleteOrder,
     savePaymentSettings,
     saveSiteSettings,
+    courierSettings,
+    saveCourierSettings,
     exportBackup,
     importBackup,
     showToast,
@@ -125,6 +129,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [noteDraft, setNoteDraft] = useState('');
   const [courierDraft, setCourierDraft] = useState<CourierProvider>('Steadfast');
   const [trackingDraft, setTrackingDraft] = useState('');
+  const [courierActionMessage, setCourierActionMessage] = useState('');
+  const [courierRate, setCourierRate] = useState<number | null>(null);
   const [printOrder, setPrintOrder] = useState<Order | null>(null);
 
   // Product editor
@@ -133,6 +139,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
   // Settings drafts
   const [paymentDraft, setPaymentDraft] = useState<PaymentSettings>(paymentSettings);
+  const [courierSettingsDraft, setCourierSettingsDraft] =
+    useState<CourierSettings>(courierSettings);
   const [siteDraft, setSiteDraft] = useState<SiteSettings>(siteSettings);
   const [faqsDraft, setFaqsDraft] = useState(
     siteSettings.faqs.map((f) => `${f.question} | ${f.answer}`).join('\n'),
@@ -175,6 +183,54 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     () => orders.find((o) => o.id === selectedOrderId) || null,
     [orders, selectedOrderId],
   );
+
+  const handleSteadfastCreate = async () => {
+    if (!selectedOrder) return;
+    try {
+      const result = await storeApi.createSteadfastParcel(selectedOrder.id);
+      if (!result.ok || !result.trackingCode) throw new Error(result.error || 'ট্র্যাকিং কোড পাওয়া যায়নি।');
+      updateOrderCourier(selectedOrder.id, 'Steadfast', result.trackingCode);
+      setTrackingDraft(result.trackingCode);
+      setCourierDraft('Steadfast');
+      setCourierActionMessage(`Steadfast parcel তৈরি হয়েছে: ${result.trackingCode}`);
+      showToast('Steadfast parcel তৈরি হয়ে ট্র্যাকিং কোড সংরক্ষিত হয়েছে');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Steadfast parcel তৈরি ব্যর্থ।', 'error');
+    }
+  };
+
+  const handleSteadfastStatus = async () => {
+    const code = trackingDraft.trim();
+    if (!code) {
+      showToast('প্রথমে ট্র্যাকিং কোড দিন।', 'error');
+      return;
+    }
+    try {
+      const result = await storeApi.getSteadfastStatus(code);
+      setCourierActionMessage(result.status ? `Steadfast status: ${result.status}` : 'Status পাওয়া যায়নি।');
+      showToast(result.status ? `Steadfast status: ${result.status}` : 'Status পাওয়া যায়নি।');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Steadfast status আনতে ব্যর্থ।', 'error');
+    }
+  };
+
+  const handleSteadfastRate = async () => {
+    if (!selectedOrder) return;
+    try {
+      const result = await storeApi.getSteadfastRate(
+        selectedOrder.district,
+        selectedOrder.customerAddress,
+      );
+      setCourierRate(result.deliveryCharge ?? null);
+      setCourierActionMessage(
+        result.deliveryCharge !== undefined
+          ? `Steadfast delivery rate: ${formatBDT(result.deliveryCharge)}`
+          : 'Steadfast delivery rate পাওয়া যায়নি।',
+      );
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Steadfast delivery rate আনতে ব্যর্থ।', 'error');
+    }
+  };
 
   const openOrderModal = (o: Order) => {
     setSelectedOrderId(o.id);
@@ -465,6 +521,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const handleSwitchTab = (next: AdminTab) => {
     setTab(next);
     if (next === 'payments') setPaymentDraft(paymentSettings);
+    if (next === 'payments') setCourierSettingsDraft(courierSettings);
     if (next === 'site') {
       setSiteDraft(siteSettings);
       setFaqsDraft(siteSettings.faqs.map((f) => `${f.question} | ${f.answer}`).join('\n'));
@@ -1156,6 +1213,57 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   className={`${inputCls} h-10 font-mono text-sm`}
                 />
               </div>
+
+              <div className="bg-[#181114] border border-[#34252B] rounded-xl p-6 space-y-4">
+                <div>
+                  <h2 className="text-sm font-semibold">Steadfast Courier API</h2>
+                  <p className="text-xs text-[#9F8A90] mt-1">
+                    API key ও secret key server-side D1 record-এ সংরক্ষিত হবে। Browser-এ key প্রকাশ হবে না।
+                  </p>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-medium">
+                  <input
+                    type="checkbox"
+                    checked={courierSettingsDraft.enabled}
+                    onChange={(e) =>
+                      setCourierSettingsDraft({
+                        ...courierSettingsDraft,
+                        enabled: e.target.checked,
+                      })
+                    }
+                  />
+                  Steadfast integration চালু করুন
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <input
+                    type="password"
+                    value={courierSettingsDraft.apiKey}
+                    onChange={(e) =>
+                      setCourierSettingsDraft({ ...courierSettingsDraft, apiKey: e.target.value })
+                    }
+                    placeholder="Steadfast API Key"
+                    className={`${inputCls} h-10 font-mono text-xs`}
+                  />
+                  <input
+                    type="password"
+                    value={courierSettingsDraft.secretKey}
+                    onChange={(e) =>
+                      setCourierSettingsDraft({ ...courierSettingsDraft, secretKey: e.target.value })
+                    }
+                    placeholder="Steadfast Secret Key"
+                    className={`${inputCls} h-10 font-mono text-xs`}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveCourierSettings(courierSettingsDraft);
+                  }}
+                  className="h-10 px-5 bg-[#8F2644] hover:bg-[#6F1C34] text-white text-xs font-semibold rounded-md cursor-pointer"
+                >
+                  Steadfast API সংরক্ষণ করুন
+                </button>
+              </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">ফ্রি ডেলিভারি সীমা (৳)</label>
                 <input
@@ -1532,6 +1640,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   <Truck className="w-3.5 h-3.5" />
                   <span>কুরিয়ার ও ট্র্যাকিং আইডি (Steadfast / Pathao)</span>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={handleSteadfastCreate} className="h-9 px-3.5 bg-[#8F2644] text-white font-semibold rounded-md cursor-pointer">
+                    Steadfast parcel তৈরি
+                  </button>
+                  <button type="button" onClick={handleSteadfastStatus} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
+                    Tracking status
+                  </button>
+                  <button type="button" onClick={handleSteadfastRate} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
+                    Delivery rate
+                  </button>
+                </div>
+                {courierActionMessage && <p className="text-[#5CC899]">{courierActionMessage}</p>}
+                {courierRate !== null && <p className="font-mono text-[#D8B47A]">Rate: {formatBDT(courierRate)}</p>}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <select
                     value={courierDraft}

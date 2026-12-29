@@ -125,6 +125,13 @@ export interface PaymentSettings {
   codPromiseBody: string;
 }
 
+export interface CourierSettings {
+  enabled: boolean;
+  apiKey: string;
+  secretKey: string;
+  defaultWeight: number;
+}
+
 export interface SiteSettings {
   brandName: string;
   announcementEnabled: boolean;
@@ -224,4 +231,5 @@ export interface StoreBackup {
   restockLogs?: RestockLogEntry[];
   paymentSettings: PaymentSettings;
   siteSettings: SiteSettings;
+  courierSettings?: CourierSettings;
 }

@@ -1,5 +1,6 @@
 import {
   Coupon,
+  CourierSettings,
   CustomerReview,
   Order,
   PaymentSettings,
@@ -23,6 +24,15 @@ export interface AdminSession {
   initialized: boolean;
 }
 
+export interface CourierActionResult {
+  ok: boolean;
+  trackingCode?: string;
+  status?: string;
+  deliveryCharge?: number;
+  raw?: unknown;
+  error?: string;
+}
+
 export type StoreRecordKind =
   | 'products'
   | 'orders'
@@ -30,7 +40,8 @@ export type StoreRecordKind =
   | 'reviews'
   | 'restockLogs'
   | 'paymentSettings'
-  | 'siteSettings';
+  | 'siteSettings'
+  | 'courierSettings';
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
@@ -59,6 +70,25 @@ export const storeApi = {
   getPublicStore: () => request<PublicStoreData>('/api/public/store'),
   getAdminSession: () => request<AdminSession>('/api/admin/session'),
   getAdminState: () => request<AdminStoreState>('/api/admin/state'),
+  saveCourierSettings: (settings: CourierSettings) =>
+    request<CourierSettings>('/api/admin/courier/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    }),
+  createSteadfastParcel: (orderId: string) =>
+    request<CourierActionResult>('/api/admin/courier/create', {
+      method: 'POST',
+      body: JSON.stringify({ orderId }),
+    }),
+  getSteadfastStatus: (trackingCode: string) =>
+    request<CourierActionResult>(
+      `/api/admin/courier/status/${encodeURIComponent(trackingCode)}`,
+    ),
+  getSteadfastRate: (district: string, area: string) =>
+    request<CourierActionResult>('/api/admin/courier/rate', {
+      method: 'POST',
+      body: JSON.stringify({ district, area }),
+    }),
   setupAdmin: (passcode: string, setupToken: string) =>
     request<{ authenticated: boolean }>('/api/admin/setup', {
       method: 'POST',
@@ -134,4 +164,5 @@ export type AdminStoreState = {
   restockLogs: RestockLogEntry[];
   paymentSettings: PaymentSettings;
   siteSettings: SiteSettings;
+  courierSettings: CourierSettings;
 };

@@ -149,6 +149,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [courierActionMessage, setCourierActionMessage] = useState('');
   const [courierRate, setCourierRate] = useState<number | null>(null);
   const [courierVerification, setCourierVerification] = useState('');
+  const [courierRawResult, setCourierRawResult] = useState('');
+  const [courierSuccessResult, setCourierSuccessResult] = useState('');
   const [printOrder, setPrintOrder] = useState<Order | null>(null);
 
   // Product editor
@@ -232,7 +234,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     }
     try {
       const result = await storeApi.getSteadfastStatus(code);
-      setCourierActionMessage(result.status ? `Steadfast status: ${result.status}` : 'Status পাওয়া যায়নি।');
+      setCourierRawResult(result.raw ? JSON.stringify(result.raw) : '');
+      setCourierActionMessage(
+        result.status
+          ? `Steadfast status: ${result.status}`
+          : `Status পাওয়া যায়নি। Raw: ${result.raw ? JSON.stringify(result.raw) : 'empty'}`,
+      );
       showToast(result.status ? `Steadfast status: ${result.status}` : 'Status পাওয়া যায়নি।');
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Steadfast status আনতে ব্যর্থ।', 'error');
@@ -275,6 +282,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         selectedOrder.district,
         selectedOrder.customerAddress,
       );
+      setCourierRawResult(result.raw ? JSON.stringify(result.raw) : '');
       setCourierRate(result.deliveryCharge ?? null);
       setCourierActionMessage(
         result.deliveryCharge !== undefined
@@ -283,6 +291,50 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       );
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Steadfast delivery rate আনতে ব্যর্থ।', 'error');
+    }
+  };
+
+  const handleSteadfastRateForOrder = async (order: Order) => {
+    try {
+      const result = await storeApi.getSteadfastRate(order.district, order.customerAddress);
+      setCourierRate(result.deliveryCharge ?? null);
+      setCourierRawResult(result.raw ? JSON.stringify(result.raw) : '');
+      setCourierActionMessage(
+        result.deliveryCharge !== undefined
+          ? `Steadfast delivery rate: ${formatBDT(result.deliveryCharge)}`
+          : `Delivery rate পাওয়া যায়নি। Raw: ${result.raw ? JSON.stringify(result.raw) : 'empty'}`,
+      );
+      showToast(
+        result.deliveryCharge !== undefined
+          ? `Steadfast delivery rate: ${formatBDT(result.deliveryCharge)}`
+          : 'Delivery rate পাওয়া যায়নি।',
+        result.deliveryCharge !== undefined ? 'success' : 'error',
+      );
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : 'Steadfast delivery rate আনতে ব্যর্থ।',
+        'error',
+      );
+    }
+  };
+
+  const handleSteadfastFraudForOrder = async (order: Order) => {
+    try {
+      const result = await storeApi.getSteadfastFraudScore(order.customerPhone);
+      const delivery = result.deliveryRatio;
+      const cancellation = result.cancellationRatio;
+      const message =
+        delivery === null || delivery === undefined
+          ? `Delivery success unknown${result.volumeBand ? ` · ${result.volumeBand}` : ''}`
+          : `Delivery success ${delivery}% · Cancellation ${cancellation ?? 'unknown'}%${result.volumeBand ? ` · ${result.volumeBand}` : ''}`;
+      setCourierSuccessResult(message);
+      setCourierRawResult(result.raw ? JSON.stringify(result.raw) : '');
+      showToast(message, delivery === null || delivery === undefined ? 'error' : 'success');
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : 'Delivery success check ব্যর্থ।',
+        'error',
+      );
     }
   };
 
@@ -939,6 +991,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                                 className="px-2.5 py-1.5 mr-1 text-xs font-semibold text-white bg-[#8F2644] hover:bg-[#6F1C34] rounded cursor-pointer"
                               >
                                 Steadfast পাঠান
+                              </button>
+                            ) : null}
+                            {o.courierProvider !== 'Steadfast' || !o.courierTrackingId ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleSteadfastFraudForOrder(o);
+                                }}
+                                className="px-2.5 py-1.5 mr-1 text-xs font-semibold border border-[#5CC899] text-[#318565] rounded cursor-pointer"
+                              >
+                                Delivery success
+                              </button>
+                            ) : null}
+                            {o.courierProvider !== 'Steadfast' || !o.courierTrackingId ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleSteadfastRateForOrder(o);
+                                }}
+                                className="px-2.5 py-1.5 mr-1 text-xs font-semibold border border-[#D8B47A] text-[#D8B47A] rounded cursor-pointer"
+                              >
+                                Delivery rate
                               </button>
                             ) : null}
                             <button
@@ -1757,6 +1833,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 </div>
                 {courierActionMessage && <p className="text-[#5CC899]">{courierActionMessage}</p>}
                 {courierRate !== null && <p className="font-mono text-[#D8B47A]">Rate: {formatBDT(courierRate)}</p>}
+                {courierSuccessResult && (
+                  <p className="font-semibold text-[#318565]">{courierSuccessResult}</p>
+                )}
+                {courierRawResult && (
+                  <details className="text-[10px] text-[#9F8A90]">
+                    <summary className="cursor-pointer">Raw API response</summary>
+                    <pre className="mt-2 whitespace-pre-wrap break-all">{courierRawResult}</pre>
+                  </details>
+                )}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <select
                     value={courierDraft}
@@ -1795,6 +1880,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                         {item.variantLabel} · লেবেল: {item.discreetLabel}
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrderId(null)}
+                      className="w-full h-10 border border-[#D8B47A] text-[#D8B47A] font-semibold rounded-md cursor-pointer"
+                    >
+                      বন্ধ করুন
+                    </button>
                     <span className="font-mono tabular-nums whitespace-nowrap text-[#D4C3C7]">
                       {item.quantity} × {formatBDT(item.price)}
                     </span>

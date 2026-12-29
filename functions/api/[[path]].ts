@@ -970,7 +970,15 @@ async function route(request: Request, env: Env): Promise<Response> {
           502,
         );
       }
-      const status = String(findValue(raw, ['delivery_status', 'status', 'deliveryStatus']) || '');
+      const status = String(
+        findValue(raw, [
+          'delivery_status',
+          'consignment_status',
+          'current_status',
+          'deliveryStatus',
+          'status',
+        ]) || '',
+      );
       return json({ ok: true, status, raw });
     }
     if (pathname === '/api/admin/courier/rate' && request.method === 'POST') {
@@ -987,6 +995,8 @@ async function route(request: Request, env: Env): Promise<Response> {
             recipient_area: cleanText(body.area || '', 120),
             recipient_zone: cleanText(body.area || '', 120),
             recipient_country: 'Bangladesh',
+            item_weight: settings.defaultWeight,
+            cod_amount: 0,
           }),
         });
       } catch (apiError) {
@@ -995,8 +1005,52 @@ async function route(request: Request, env: Env): Promise<Response> {
           502,
         );
       }
-      const charge = Number(findValue(raw, ['delivery_charge', 'deliveryCharge', 'charge', 'delivery_rate']));
+      const charge = Number(
+        findValue(raw, [
+          'delivery_charge',
+          'deliveryCharge',
+          'charge',
+          'delivery_rate',
+          'deliveryRate',
+          'rate',
+        ]),
+      );
       return json({ ok: true, deliveryCharge: Number.isFinite(charge) ? charge : undefined, raw });
+    }
+    const fraudMatch = pathname.match(/^\/api\/admin\/courier\/fraud\/([^/]+)$/);
+    if (fraudMatch && request.method === 'GET') {
+      const settings = await getRecord<CourierSettings>(db, 'courierSettings', 'global');
+      if (!settings) return error('Steadfast সেটিংস সংরক্ষণ করুন।', 409);
+      const phone = decodeURIComponent(fraudMatch[1]).replace(/[^\d]/g, '');
+      let raw: unknown;
+      try {
+        raw = await steadfastRequest(
+          settings,
+          `/api/v1/fraud_check/score/${encodeURIComponent(phone)}`,
+        );
+      } catch (apiError) {
+        return error(
+          apiError instanceof Error ? apiError.message : 'Delivery success check ব্যর্থ।',
+          502,
+        );
+      }
+      const deliveryRatio = findValue(raw, ['delivery_ratio']);
+      const cancellationRatio = findValue(raw, ['cancellation_ratio']);
+      return json({
+        ok: true,
+        deliveryRatio:
+          deliveryRatio === null || deliveryRatio === undefined
+            ? deliveryRatio
+            : Number(deliveryRatio),
+        cancellationRatio:
+          cancellationRatio === null || cancellationRatio === undefined
+            ? cancellationRatio
+            : Number(cancellationRatio),
+        volumeBand: String(findValue(raw, ['volume_band']) || ''),
+        deliveredCount: findValue(raw, ['delivered_count']) as number | null,
+        cancelledCount: findValue(raw, ['cancelled_count']) as number | null,
+        raw,
+      });
     }
     if (pathname === '/api/admin/backup' && request.method === 'PUT') {
       return handleBackup(request, db, env, new URL(request.url).origin);

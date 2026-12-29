@@ -31,6 +31,11 @@ export interface CourierActionResult {
   deliveryCharge?: number;
   raw?: unknown;
   error?: string;
+  deliveryRatio?: number | null;
+  cancellationRatio?: number | null;
+  volumeBand?: string;
+  deliveredCount?: number | null;
+  cancelledCount?: number | null;
 }
 
 export interface CourierSettingsVerification {
@@ -98,6 +103,10 @@ export const storeApi = {
       method: 'POST',
       body: JSON.stringify({ district, area }),
     }),
+  getSteadfastFraudScore: (phone: string) =>
+    request<CourierActionResult>(
+      `/api/admin/courier/fraud/${encodeURIComponent(phone)}`,
+    ),
   setupAdmin: (passcode: string, setupToken: string) =>
     request<{ authenticated: boolean }>('/api/admin/setup', {
       method: 'POST',

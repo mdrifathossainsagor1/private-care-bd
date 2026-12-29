@@ -106,6 +106,7 @@ export interface Order {
   orderStatus: OrderStatus;
   courierProvider?: CourierProvider;
   courierTrackingId?: string;
+  courierStatus?: string;
   timeline?: OrderTimelineEvent[];
   adminNote?: string;
   updatedAt: string;

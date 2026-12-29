@@ -117,6 +117,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     restockProduct,
     updateOrderStatus,
     updateOrderCourier,
+    updateOrderCourierStatus,
     updateOrderPaymentStatus,
     updateOrderAdminNote,
     deleteOrder,
@@ -153,6 +154,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [courierSuccessResult, setCourierSuccessResult] = useState('');
   const [courierStatusButtonText, setCourierStatusButtonText] =
     useState('Tracking status');
+  const [courierSuccessByOrder, setCourierSuccessByOrder] = useState<
+    Record<string, string>
+  >({});
   const [printOrder, setPrintOrder] = useState<Order | null>(null);
 
   // Product editor
@@ -241,6 +245,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       setCourierStatusButtonText(
         result.status ? `Tracking: ${result.status}` : 'Tracking status',
       );
+      if (selectedOrder && result.status) {
+        const nextStatus = mapSteadfastStatus(result.status);
+        updateOrderCourierStatus(
+          selectedOrder.id,
+          result.status,
+          nextStatus || undefined,
+        );
+      }
       setCourierActionMessage(
         result.status
           ? `Steadfast status: ${result.status}`
@@ -249,6 +261,33 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       showToast(result.status ? `Steadfast status: ${result.status}` : 'Status পাওয়া যায়নি।');
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Steadfast status আনতে ব্যর্থ।', 'error');
+    }
+  };
+
+  const handleSteadfastStatusForOrder = async (order: Order) => {
+    const code = order.courierTrackingId?.trim();
+    if (!code) {
+      showToast('এই অর্ডারে এখনও Steadfast tracking code নেই।', 'error');
+      return;
+    }
+    try {
+      const result = await storeApi.getSteadfastStatus(code);
+      if (!result.status) {
+        showToast('Steadfast status পাওয়া যায়নি।', 'error');
+        return;
+      }
+      const nextStatus = mapSteadfastStatus(result.status);
+      updateOrderCourierStatus(
+        order.id,
+        result.status,
+        nextStatus && nextStatus !== order.orderStatus ? nextStatus : undefined,
+      );
+      showToast(`Steadfast status: ${result.status}`);
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : 'Steadfast status আনতে ব্যর্থ।',
+        'error',
+      );
     }
   };
 
@@ -265,8 +304,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           const result = await storeApi.getSteadfastStatus(order.courierTrackingId!);
           if (cancelled) return;
           const nextStatus = mapSteadfastStatus(result.status || '');
-          if (nextStatus && nextStatus !== order.orderStatus) {
-            updateOrderStatus(order.id, nextStatus);
+          if (result.status) {
+            updateOrderCourierStatus(
+              order.id,
+              result.status,
+              nextStatus && nextStatus !== order.orderStatus ? nextStatus : undefined,
+            );
           }
         } catch {
           // Automatic polling should not interrupt the admin panel.
@@ -279,7 +322,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [orders, updateOrderStatus]);
+  }, [orders, updateOrderCourierStatus]);
 
   const handleSteadfastRate = async () => {
     if (!selectedOrder) return;
@@ -334,9 +377,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           ? `Delivery success unknown${result.volumeBand ? ` · ${result.volumeBand}` : ''}`
           : `Delivery success ${delivery}% · Cancellation ${cancellation ?? 'unknown'}%${result.volumeBand ? ` · ${result.volumeBand}` : ''}`;
       setCourierSuccessResult(message);
+      setCourierSuccessByOrder((prev) => ({
+        ...prev,
+        [order.id]: delivery === null || delivery === undefined
+          ? 'Delivery success unknown'
+          : `Delivery success ${delivery}%`,
+      }));
       setCourierRawResult(result.raw ? JSON.stringify(result.raw) : '');
       showToast(message, delivery === null || delivery === undefined ? 'error' : 'success');
     } catch (error) {
+      setCourierSuccessByOrder((prev) => ({
+        ...prev,
+        [order.id]: 'Delivery success error',
+      }));
       showToast(
         error instanceof Error ? error.message : 'Delivery success check ব্যর্থ।',
         'error',
@@ -1008,7 +1061,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                               }}
                               className="px-2.5 py-1.5 mr-1 text-xs font-semibold border border-[#5CC899] text-[#318565] rounded cursor-pointer"
                             >
-                              Delivery success
+                              {courierSuccessByOrder[o.id] || 'Delivery success'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleSteadfastStatusForOrder(o);
+                              }}
+                              className="px-2.5 py-1.5 mr-1 text-xs font-semibold border border-[#D8B47A] text-[#D8B47A] rounded cursor-pointer"
+                            >
+                              {o.courierStatus
+                                ? `Tracking: ${o.courierStatus}`
+                                : 'Tracking status'}
                             </button>
                             <button
                               type="button"
@@ -1818,7 +1883,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     Steadfast parcel তৈরি
                   </button>
                   <button type="button" onClick={handleSteadfastStatus} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
-                    {courierStatusButtonText}
+                    {selectedOrder?.courierStatus
+                      ? `Tracking: ${selectedOrder.courierStatus}`
+                      : 'Tracking status'}
                   </button>
                   <button type="button" onClick={() => selectedOrder && handleSteadfastFraudForOrder(selectedOrder)} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
                     Delivery success

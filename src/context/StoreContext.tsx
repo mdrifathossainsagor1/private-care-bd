@@ -175,6 +175,11 @@ interface StoreContextValue {
   deleteCustomerReview: (id: string) => void;
   updateOrderStatus: (id: string, orderStatus: OrderStatus) => void;
   updateOrderCourier: (id: string, provider: CourierProvider, trackingId: string) => void;
+  updateOrderCourierStatus: (
+    id: string,
+    courierStatus: string,
+    orderStatus?: OrderStatus,
+  ) => void;
   updateOrderPaymentStatus: (id: string, paymentStatus: PaymentStatus) => void;
   updateOrderAdminNote: (id: string, adminNote: string) => void;
   deleteOrder: (id: string) => void;
@@ -935,6 +940,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [orders, persistRecord],
   );
 
+  const updateOrderCourierStatus = useCallback(
+    (id: string, courierStatus: string, orderStatus?: OrderStatus) => {
+      const now = new Date().toISOString();
+      const order = orders.find((item) => item.id === id);
+      if (!order) return;
+      const updated = {
+        ...order,
+        courierStatus,
+        ...(orderStatus ? { orderStatus } : {}),
+        timeline: [
+          ...(order.timeline || []),
+          {
+            status: orderStatus || order.orderStatus,
+            label: `Steadfast status: ${courierStatus}`,
+            timestamp: now,
+          },
+        ],
+        updatedAt: now,
+      };
+      setOrders((prev) => prev.map((item) => (item.id === id ? updated : item)));
+      void persistRecord('orders', id, updated);
+    },
+    [orders, persistRecord],
+  );
+
   const updateOrderPaymentStatus = useCallback(
     (id: string, paymentStatus: PaymentStatus) => {
       const order = orders.find((item) => item.id === id);
@@ -1098,6 +1128,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         deleteCustomerReview,
         updateOrderStatus,
         updateOrderCourier,
+        updateOrderCourierStatus,
         updateOrderPaymentStatus,
         updateOrderAdminNote,
         deleteOrder,

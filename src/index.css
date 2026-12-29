@@ -152,6 +152,41 @@
   font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 640px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  main,
+  section,
+  aside,
+  header,
+  footer,
+  form,
+  [role="dialog"] {
+    min-width: 0;
+  }
+
+  table {
+    min-width: 720px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+  }
+
+  [role="dialog"] > div {
+    max-width: calc(100vw - 1.5rem);
+  }
+}
+
 @keyframes trust-badge-halo {
   0% {
     transform: scale(0.95);

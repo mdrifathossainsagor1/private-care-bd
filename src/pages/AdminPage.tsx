@@ -292,39 +292,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     }
   };
 
-  useEffect(() => {
-    const steadfastOrders = orders.filter(
-      (order) =>
-        order.courierProvider === 'Steadfast' && Boolean(order.courierTrackingId),
-    );
-    if (steadfastOrders.length === 0) return;
-    let cancelled = false;
-    const syncAllStatuses = async () => {
-      for (const order of steadfastOrders) {
-        try {
-          const result = await storeApi.getSteadfastStatus(order.courierTrackingId!);
-          if (cancelled) return;
-          const nextStatus = mapSteadfastStatus(result.status || '');
-          if (result.status) {
-            updateOrderCourierStatus(
-              order.id,
-              result.status,
-              nextStatus && nextStatus !== order.orderStatus ? nextStatus : undefined,
-            );
-          }
-        } catch {
-          // Automatic polling should not interrupt the admin panel.
-        }
-      }
-    };
-    void syncAllStatuses();
-    const timer = window.setInterval(() => void syncAllStatuses(), 60_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [orders, updateOrderCourierStatus]);
-
   const handleSteadfastRate = async () => {
     if (!selectedOrder) return;
     try {
@@ -430,7 +397,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     setCourierDraft(o.courierProvider || 'Steadfast');
     setTrackingDraft(o.courierTrackingId || '');
     setCourierStatusButtonText('Tracking status');
+    window.history.pushState({ pcbOrderModal: true }, '', window.location.href);
   };
+
+  const closeOrderModal = () => {
+    setSelectedOrderId(null);
+    if (window.history.state?.pcbOrderModal) {
+      window.history.back();
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.history.state?.pcbOrderModal) return;
+      setSelectedOrderId(null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const pendingReviewsCount = useMemo(
     () => reviews.filter((r) => r.status === 'pending').length,
@@ -1815,7 +1799,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedOrderId(null)}
+                onClick={closeOrderModal}
                 className="p-1.5 text-[#9F8A90] hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1998,7 +1982,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   type="button"
                   onClick={() => {
                     deleteOrder(selectedOrder.id);
-                    setSelectedOrderId(null);
+                    closeOrderModal();
                   }}
                   className="inline-flex items-center gap-1 text-[#F28C9A] hover:underline cursor-pointer"
                 >

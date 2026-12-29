@@ -136,7 +136,6 @@ export interface SiteSettings {
   heroImage: string;
   discreetImage: string;
   supportPhone: string;
-  whatsappNumber?: string;
   supportHours: string;
   locationText: string;
   seoTitle: string;

@@ -16,9 +16,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onScrollToSection })
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#34252B]/80">
           <div className="md:col-span-5">
-            <h2 className="font-display text-3xl font-semibold text-white tracking-tight">
-              {siteSettings.brandName}
-            </h2>
+            <img
+              src="/private-care-bd-logo.webp"
+              alt={siteSettings.brandName}
+              className="h-14 w-auto max-w-[260px] object-contain"
+            />
             <p className="mt-3 text-sm text-[#D6CCCF] leading-relaxed max-w-md">
               দম্পতিদের জন্য নিরাপদ, প্রিমিয়াম ও ১০০% গোপনীয় ওয়েলনেস শপ। আগে একটাকাও অগ্রিম
               দিতে হবে না—পণ্য হাতে পেয়ে দেখে তারপর নিশ্চিন্তে পেমেন্ট করুন।

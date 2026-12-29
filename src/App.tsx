@@ -3,7 +3,6 @@ import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { CartDrawer } from './components/CartDrawer';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
-import { WhatsAppButton } from './components/WhatsAppButton';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { HomePage } from './pages/HomePage';
 import { applyAdminSeo, applyHomeSeo, applyProductSeo, applyTrackSeo } from './utils/seo';
@@ -217,11 +216,6 @@ const AppShell: React.FC = () => {
           <OrderConfirmationModal onNavigate={navigate} />
         </Suspense>
       )}
-      <WhatsAppButton
-        currentProductName={activeProduct?.name}
-        currentProductPrice={activeProduct?.price}
-        liftForMobileBar={Boolean(route.view === 'product' && activeProduct)}
-      />
       <ToastContainer />
     </div>
   );

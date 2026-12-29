@@ -55,7 +55,6 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroImage: IMAGE_LIBRARY.hero,
   discreetImage: IMAGE_LIBRARY.discreetBox,
   supportPhone: '+880 1700-000000',
-  whatsappNumber: '8801700000000',
   supportHours: 'সকাল ১০টা – রাত ১০টা (প্রতিদিন)',
   locationText: 'ঢাকা, বাংলাদেশ · ৬৪ জেলায় হোম ডেলিভারি',
   seoTitle: 'Private Care BD – দম্পতিদের প্রিমিয়াম গোপনীয় ওয়েলনেস শপ',

@@ -49,9 +49,13 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onScrollToSection })
             setMobileMenuOpen(false);
             onNavigate('#/');
           }}
-          className="font-display text-2xl sm:text-[26px] font-semibold tracking-tight text-[#F6EFEF] hover:text-[#D8B47A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="shrink-0 cursor-pointer"
         >
-          {siteSettings.brandName}
+          <img
+            src="/private-care-bd-logo.webp"
+            alt={siteSettings.brandName}
+            className="h-10 sm:h-12 w-auto max-w-[220px] object-contain"
+          />
         </button>
 
         {/* Zone 2: 4 concise single-line nav links */}

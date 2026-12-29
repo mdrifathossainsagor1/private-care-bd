@@ -256,6 +256,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     return (
       <div className="min-h-screen bg-[#0B0709] flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-[#181114] rounded-2xl border border-[#34252B] p-7 sm:p-8 shadow-2xl">
+          <img
+            src="/private-care-bd-logo.webp"
+            alt={siteSettings.brandName}
+            className="h-14 w-auto max-w-[240px] object-contain mb-5"
+          />
           <div className="flex items-center gap-2.5 text-[#D8B47A] mb-4">
             <Lock className="w-5 h-5" />
             <span className="font-mono text-xs font-semibold uppercase tracking-wider">
@@ -472,9 +477,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       <aside className="lg:w-64 bg-[#0B0709] border-b lg:border-b-0 lg:border-r border-[#34252B] text-[#F2EEEC] flex flex-col shrink-0">
         <div className="px-5 py-4 border-b border-[#34252B] flex items-center justify-between">
           <div>
-            <p className="font-display text-xl font-semibold text-[#F6EFEF]">
-              {siteSettings.brandName}
-            </p>
+            <img
+              src="/private-care-bd-logo.webp"
+              alt={siteSettings.brandName}
+              className="h-10 w-auto max-w-[180px] object-contain"
+            />
             <p className="text-[11px] text-[#D8B47A]">Control Panel</p>
           </div>
           <button
@@ -1268,18 +1275,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     value={siteDraft.supportPhone}
                     onChange={(e) => setSiteDraft({ ...siteDraft, supportPhone: e.target.value })}
                     placeholder="সাপোর্ট ফোন"
-                    className={`${inputCls} h-10 font-mono text-xs`}
-                  />
-                  <input
-                    type="text"
-                    value={siteDraft.whatsappNumber || ''}
-                    onChange={(e) =>
-                      setSiteDraft({
-                        ...siteDraft,
-                        whatsappNumber: e.target.value.replace(/[^\d]/g, ''),
-                      })
-                    }
-                    placeholder="WhatsApp নম্বর (যেমন: 8801700000000)"
                     className={`${inputCls} h-10 font-mono text-xs`}
                   />
                 </div>

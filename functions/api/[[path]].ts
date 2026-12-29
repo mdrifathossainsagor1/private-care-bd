@@ -377,7 +377,10 @@ async function getAdminState(db: D1Database): Promise<StoreBackup> {
     version: 3,
     exportedAt: new Date().toISOString(),
     products,
-    orders,
+    orders: [...orders].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    ),
     coupons,
     reviews,
     restockLogs,

@@ -151,6 +151,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [courierVerification, setCourierVerification] = useState('');
   const [courierRawResult, setCourierRawResult] = useState('');
   const [courierSuccessResult, setCourierSuccessResult] = useState('');
+  const [courierStatusButtonText, setCourierStatusButtonText] =
+    useState('Tracking status');
   const [printOrder, setPrintOrder] = useState<Order | null>(null);
 
   // Product editor
@@ -236,6 +238,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     try {
       const result = await storeApi.getSteadfastStatus(code);
       setCourierRawResult(result.raw ? JSON.stringify(result.raw) : '');
+      setCourierStatusButtonText(
+        result.status ? `Tracking: ${result.status}` : 'Tracking status',
+      );
       setCourierActionMessage(
         result.status
           ? `Steadfast status: ${result.status}`
@@ -361,6 +366,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     setNoteDraft(o.adminNote || '');
     setCourierDraft(o.courierProvider || 'Steadfast');
     setTrackingDraft(o.courierTrackingId || '');
+    setCourierStatusButtonText('Tracking status');
   };
 
   const pendingReviewsCount = useMemo(
@@ -1812,7 +1818,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     Steadfast parcel তৈরি
                   </button>
                   <button type="button" onClick={handleSteadfastStatus} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
-                    Tracking: {selectedOrder?.courierTrackingId || trackingDraft || 'No code'}
+                    {courierStatusButtonText}
                   </button>
                   <button type="button" onClick={() => selectedOrder && handleSteadfastFraudForOrder(selectedOrder)} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
                     Delivery success

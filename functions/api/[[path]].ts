@@ -439,6 +439,22 @@ async function steadfastRequest(
   return raw;
 }
 
+async function steadfastRequestWithFallback(
+  settings: CourierSettings,
+  paths: string[],
+): Promise<unknown> {
+  let lastError: unknown;
+  for (const path of paths) {
+    try {
+      return await steadfastRequest(settings, path);
+    } catch (error) {
+      lastError = error;
+      if (!(error instanceof Error) || !error.message.includes('(404)')) throw error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Steadfast API endpoint পাওয়া যায়নি।');
+}
+
 async function getAdminAuth(db: D1Database): Promise<AdminAuthRow | null> {
   return db
     .prepare(
@@ -960,10 +976,11 @@ async function route(request: Request, env: Env): Promise<Response> {
       const trackingCode = decodeURIComponent(statusMatch[1]);
       let raw: unknown;
       try {
-        raw = await steadfastRequest(
-          settings,
+        raw = await steadfastRequestWithFallback(settings, [
+          `/api/v1/status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
           `/status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
-        );
+          `/api/v1/get_status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
+        ]);
       } catch (apiError) {
         return error(
           apiError instanceof Error ? apiError.message : 'Steadfast status আনতে ব্যর্থ।',
@@ -1024,10 +1041,10 @@ async function route(request: Request, env: Env): Promise<Response> {
       const phone = decodeURIComponent(fraudMatch[1]).replace(/[^\d]/g, '');
       let raw: unknown;
       try {
-        raw = await steadfastRequest(
-          settings,
+        raw = await steadfastRequestWithFallback(settings, [
+          `/api/v1/fraud_check/score/${encodeURIComponent(phone)}`,
           `/fraud_check/score/${encodeURIComponent(phone)}`,
-        );
+        ]);
       } catch (apiError) {
         return error(
           apiError instanceof Error ? apiError.message : 'Delivery success check ব্যর্থ।',

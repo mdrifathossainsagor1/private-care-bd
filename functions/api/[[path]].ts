@@ -1130,8 +1130,26 @@ async function route(request: Request, env: Env): Promise<Response> {
         const removedMedia = new Set(
           [...previousMedia].filter((key) => !nextMedia.has(key)),
         );
-        await db.batch([putRecord(db, kind, id, value)]);
-        await deleteUnreferencedMedia(db, env.MEDIA, removedMedia, new URL(request.url).origin);
+        try {
+          await db.batch([putRecord(db, kind, id, value)]);
+        } catch (dbError) {
+          return error(
+            dbError instanceof Error
+              ? `D1 record save failed: ${dbError.message}`
+              : 'D1 record save failed.',
+            503,
+          );
+        }
+        try {
+          await deleteUnreferencedMedia(db, env.MEDIA, removedMedia, new URL(request.url).origin);
+        } catch (cleanupError) {
+          return error(
+            cleanupError instanceof Error
+              ? `D1 media cleanup failed: ${cleanupError.message}`
+              : 'D1 media cleanup failed.',
+            503,
+          );
+        }
         return json({ ok: true });
       }
       if (request.method === 'DELETE') {

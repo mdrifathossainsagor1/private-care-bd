@@ -179,6 +179,7 @@ interface StoreContextValue {
     id: string,
     courierStatus: string,
     orderStatus?: OrderStatus,
+    silentError?: boolean,
   ) => void;
   updateOrderPaymentStatus: (id: string, paymentStatus: PaymentStatus) => void;
   updateOrderAdminNote: (id: string, adminNote: string) => void;
@@ -303,15 +304,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const persistRecord = useCallback(
-    async (kind: StoreRecordKind, id: string, value: unknown, successMessage?: string) => {
+    async (
+      kind: StoreRecordKind,
+      id: string,
+      value: unknown,
+      successMessage?: string,
+      silentError = false,
+    ) => {
       try {
         await storeApi.saveRecord(kind, id, value);
         if (successMessage) showToast(successMessage);
       } catch (error) {
-        showToast(
-          error instanceof Error ? error.message : 'Cloudflare database-এ সংরক্ষণ করা যায়নি।',
-          'error',
-        );
+        if (!silentError) {
+          showToast(
+            error instanceof Error ? error.message : 'Cloudflare database-এ সংরক্ষণ করা যায়নি।',
+            'error',
+          );
+        }
       }
     },
     [showToast],
@@ -941,7 +950,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const updateOrderCourierStatus = useCallback(
-    (id: string, courierStatus: string, orderStatus?: OrderStatus) => {
+    (
+      id: string,
+      courierStatus: string,
+      orderStatus?: OrderStatus,
+      silentError = false,
+    ) => {
       const now = new Date().toISOString();
       const order = orders.find((item) => item.id === id);
       if (!order) return;
@@ -960,7 +974,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updatedAt: now,
       };
       setOrders((prev) => prev.map((item) => (item.id === id ? updated : item)));
-      void persistRecord('orders', id, updated);
+      void persistRecord('orders', id, updated, undefined, silentError);
     },
     [orders, persistRecord],
   );

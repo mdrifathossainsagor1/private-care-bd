@@ -67,10 +67,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     let message = `সার্ভার অনুরোধটি গ্রহণ করেনি (${response.status})।`;
     try {
-      const body = (await response.json()) as { error?: string };
-      if (body.error) message = body.error;
+      const text = await response.text();
+      if (text.trim()) {
+        try {
+          const body = JSON.parse(text) as { error?: string };
+          message = body.error || text.trim();
+        } catch {
+          message = text.trim();
+        }
+      }
     } catch {
-      // Keep the HTTP status message when the server did not return JSON.
+      // Keep the HTTP status message when the server did not return a body.
     }
     throw new Error(message);
   }

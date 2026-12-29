@@ -993,30 +993,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                                 Steadfast পাঠান
                               </button>
                             ) : null}
-                            {o.courierProvider !== 'Steadfast' || !o.courierTrackingId ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void handleSteadfastFraudForOrder(o);
-                                }}
-                                className="px-2.5 py-1.5 mr-1 text-xs font-semibold border border-[#5CC899] text-[#318565] rounded cursor-pointer"
-                              >
-                                Delivery success
-                              </button>
-                            ) : null}
-                            {o.courierProvider !== 'Steadfast' || !o.courierTrackingId ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void handleSteadfastRateForOrder(o);
-                                }}
-                                className="px-2.5 py-1.5 mr-1 text-xs font-semibold border border-[#D8B47A] text-[#D8B47A] rounded cursor-pointer"
-                              >
-                                Delivery rate
-                              </button>
-                            ) : null}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleSteadfastFraudForOrder(o);
+                              }}
+                              className="px-2.5 py-1.5 mr-1 text-xs font-semibold border border-[#5CC899] text-[#318565] rounded cursor-pointer"
+                            >
+                              Delivery success
+                            </button>
                             <button
                               type="button"
                               onClick={() => openOrderModal(o)}
@@ -1827,8 +1813,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   <button type="button" onClick={handleSteadfastStatus} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
                     Tracking status
                   </button>
-                  <button type="button" onClick={handleSteadfastRate} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
-                    Delivery rate
+                  <button type="button" onClick={() => selectedOrder && handleSteadfastFraudForOrder(selectedOrder)} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
+                    Delivery success
                   </button>
                 </div>
                 {courierActionMessage && <p className="text-[#5CC899]">{courierActionMessage}</p>}

@@ -962,7 +962,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       try {
         raw = await steadfastRequest(
           settings,
-          `/api/v1/get_status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
+          `/status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
         );
       } catch (apiError) {
         return error(
@@ -1026,7 +1026,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       try {
         raw = await steadfastRequest(
           settings,
-          `/api/v1/fraud_check/score/${encodeURIComponent(phone)}`,
+          `/fraud_check/score/${encodeURIComponent(phone)}`,
         );
       } catch (apiError) {
         return error(

@@ -372,16 +372,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       const result = await storeApi.getSteadfastFraudScore(order.customerPhone);
       const delivery = result.deliveryRatio;
       const cancellation = result.cancellationRatio;
+      const deliveredCount = result.deliveredCount;
+      const cancelledCount = result.cancelledCount;
+      const lifetimeFinished =
+        typeof deliveredCount === 'number' && typeof cancelledCount === 'number'
+          ? deliveredCount + cancelledCount
+          : null;
       const message =
         delivery === null || delivery === undefined
-          ? `Delivery success unknown${result.volumeBand ? ` · ${result.volumeBand}` : ''}`
-          : `Delivery success ${delivery}% · Cancellation ${cancellation ?? 'unknown'}%${result.volumeBand ? ` · ${result.volumeBand}` : ''}`;
+          ? `Delivery success unknown${lifetimeFinished !== null ? ` · Lifetime finished ${lifetimeFinished}` : ''}${result.volumeBand ? ` · ${result.volumeBand}` : ''}`
+          : `Delivery success ${delivery}% · Cancellation ${cancellation ?? 'unknown'}%${lifetimeFinished !== null ? ` · Lifetime finished ${lifetimeFinished}` : ''}${typeof deliveredCount === 'number' ? ` · Delivered ${deliveredCount}` : ''}${typeof cancelledCount === 'number' ? ` · Cancelled ${cancelledCount}` : ''}${result.volumeBand ? ` · ${result.volumeBand}` : ''}`;
       setCourierSuccessResult(message);
       setCourierSuccessByOrder((prev) => ({
         ...prev,
         [order.id]: delivery === null || delivery === undefined
           ? 'Delivery success unknown'
-          : `Delivery success ${delivery}%`,
+          : `Delivery success ${delivery}%${lifetimeFinished !== null ? ` · Lifetime ${lifetimeFinished}` : ''}`,
       }));
       setCourierRawResult(result.raw ? JSON.stringify(result.raw) : '');
       showToast(message, delivery === null || delivery === undefined ? 'error' : 'success');

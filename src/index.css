@@ -67,12 +67,17 @@
   body [class*="text-[#CFC3C7]"] { color: #6F5961 !important; }
   body [class*="text-[#A89A9E]"] { color: #846C73 !important; }
   body [class*="text-[#BFE9D5]"] { color: #318565 !important; }
+  body [class*="text-[#F4E3C2]"] { color: #6F3B42 !important; }
+  body [class*="text-[#E5D5DA]"] { color: #6F5961 !important; }
+  body [class*="text-[#E8DCE0]"] { color: #6F5961 !important; }
 
   body [class*="text-white"] { color: #3D2931 !important; }
   body [class*="text-white"][class*="bg-[#8F2644]"],
   body [class*="text-white"][class*="bg-[#6F1C34]"],
   body [class*="text-white"][class*="bg-[#C95D78]"],
   body [class*="text-white"][class*="bg-[#A84460]"],
+  body [class*="text-white"][class*="bg-[#1C5B43]"],
+  body [class*="text-white"][class*="bg-[#8C1D2E]"],
   body [class*="text-white"][class*="bg-black"] {
     color: #FFFFFF !important;
   }
@@ -80,6 +85,8 @@
   body [class*="bg-[#6F1C34]"] [class*="text-white"],
   body [class*="bg-[#C95D78]"] [class*="text-white"],
   body [class*="bg-[#A84460]"] [class*="text-white"],
+  body [class*="bg-[#1C5B43]"] [class*="text-white"],
+  body [class*="bg-[#8C1D2E]"] [class*="text-white"],
   body [class*="bg-black"] [class*="text-white"] {
     color: #FFFFFF !important;
   }
@@ -93,6 +100,7 @@
   body [class*="border-[#284E3F]"] { border-color: #BCDCCB !important; }
   body [class*="border-[#492532]"] { border-color: #E6C9D1 !important; }
   body [class*="border-[#3A2930]"] { border-color: #E4CCD3 !important; }
+  body [class*="border-[#4D3840]"] { border-color: #E5CBD3 !important; }
   body [class*="border-[#3B212A]"] { border-color: #E6C9D1 !important; }
   body [class*="border-[#2C5242]"] { border-color: #BCDCCB !important; }
   body [class*="border-[#2C5A46]"] { border-color: #BCDCCB !important; }

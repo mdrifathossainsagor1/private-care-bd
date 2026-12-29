@@ -227,7 +227,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   };
 
   const handleSteadfastStatus = async () => {
-    const code = trackingDraft.trim();
+    const code =
+      selectedOrder?.courierTrackingId?.trim() || trackingDraft.trim();
     if (!code) {
       showToast('প্রথমে ট্র্যাকিং কোড দিন।', 'error');
       return;
@@ -1811,7 +1812,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     Steadfast parcel তৈরি
                   </button>
                   <button type="button" onClick={handleSteadfastStatus} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
-                    Tracking status
+                    Tracking: {selectedOrder?.courierTrackingId || trackingDraft || 'No code'}
                   </button>
                   <button type="button" onClick={() => selectedOrder && handleSteadfastFraudForOrder(selectedOrder)} className="h-9 px-3.5 border border-[#D8B47A] text-[#D8B47A] rounded-md cursor-pointer">
                     Delivery success

@@ -980,6 +980,8 @@ async function route(request: Request, env: Env): Promise<Response> {
           `/api/v1/status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
           `/status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
           `/api/v1/get_status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
+          `/api/v1/status_by_trackingcode?tracking_code=${encodeURIComponent(trackingCode)}`,
+          `/status_by_trackingcode?tracking_code=${encodeURIComponent(trackingCode)}`,
         ]);
       } catch (apiError) {
         return error(

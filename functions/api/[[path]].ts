@@ -917,6 +917,11 @@ async function route(request: Request, env: Env): Promise<Response> {
           recipient_address: `${order.customerAddress}, ${order.district}`,
           cod_amount: order.total,
           note: order.customerNote || 'Private Care BD order',
+          item_description: order.items.map((item) => item.productName).join(', '),
+          item_weight: settings.defaultWeight,
+          total_lot: order.items.reduce((sum, item) => sum + item.quantity, 0),
+          recipient_district: order.district,
+          recipient_area: order.customerAddress,
         }),
       });
       const trackingCode = String(

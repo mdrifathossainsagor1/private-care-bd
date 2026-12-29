@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -77,6 +77,23 @@ const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
 };
 
 const COURIER_PROVIDERS: CourierProvider[] = ['Steadfast', 'Pathao', 'RedX', 'Sundarban', 'Other'];
+
+const mapSteadfastStatus = (status: string): OrderStatus | null => {
+  const normalized = status.toLowerCase().replace(/[_-]+/g, ' ').trim();
+  if (/delivered|partial delivered/.test(normalized)) return 'delivered';
+  if (/cancelled|canceled|returned|return/.test(normalized)) return 'cancelled';
+  if (
+    /in transit|on the way|shipped|picked|assigned|warehouse|out for delivery|received/.test(
+      normalized,
+    )
+  ) {
+    return 'shipped';
+  }
+  if (/pending|booked|accepted|approved|processing|created|confirmed/.test(normalized)) {
+    return 'confirmed';
+  }
+  return null;
+};
 
 export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const {
@@ -186,10 +203,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
   const handleSteadfastCreate = async () => {
     if (!selectedOrder) return;
+    await createSteadfastParcelForOrder(selectedOrder.id);
+  };
+
+  const createSteadfastParcelForOrder = async (orderId: string) => {
     try {
-      const result = await storeApi.createSteadfastParcel(selectedOrder.id);
+      const result = await storeApi.createSteadfastParcel(orderId);
       if (!result.ok || !result.trackingCode) throw new Error(result.error || 'ট্র্যাকিং কোড পাওয়া যায়নি।');
-      updateOrderCourier(selectedOrder.id, 'Steadfast', result.trackingCode);
+      updateOrderCourier(orderId, 'Steadfast', result.trackingCode);
       setTrackingDraft(result.trackingCode);
       setCourierDraft('Steadfast');
       setCourierActionMessage(`Steadfast parcel তৈরি হয়েছে: ${result.trackingCode}`);
@@ -213,6 +234,35 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       showToast(error instanceof Error ? error.message : 'Steadfast status আনতে ব্যর্থ।', 'error');
     }
   };
+
+  useEffect(() => {
+    const steadfastOrders = orders.filter(
+      (order) =>
+        order.courierProvider === 'Steadfast' && Boolean(order.courierTrackingId),
+    );
+    if (steadfastOrders.length === 0) return;
+    let cancelled = false;
+    const syncAllStatuses = async () => {
+      for (const order of steadfastOrders) {
+        try {
+          const result = await storeApi.getSteadfastStatus(order.courierTrackingId!);
+          if (cancelled) return;
+          const nextStatus = mapSteadfastStatus(result.status || '');
+          if (nextStatus && nextStatus !== order.orderStatus) {
+            updateOrderStatus(order.id, nextStatus);
+          }
+        } catch {
+          // Automatic polling should not interrupt the admin panel.
+        }
+      }
+    };
+    void syncAllStatuses();
+    const timer = window.setInterval(() => void syncAllStatuses(), 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [orders, updateOrderStatus]);
 
   const handleSteadfastRate = async () => {
     if (!selectedOrder) return;
@@ -858,6 +908,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                             </select>
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
+                            {o.courierProvider !== 'Steadfast' || !o.courierTrackingId ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void createSteadfastParcelForOrder(o.id);
+                                }}
+                                className="px-2.5 py-1.5 mr-1 text-xs font-semibold text-white bg-[#8F2644] hover:bg-[#6F1C34] rounded cursor-pointer"
+                              >
+                                Steadfast পাঠান
+                              </button>
+                            ) : null}
                             <button
                               type="button"
                               onClick={() => openOrderModal(o)}

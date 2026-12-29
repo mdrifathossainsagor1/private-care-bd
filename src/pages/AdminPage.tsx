@@ -1790,7 +1790,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           aria-modal="true"
         >
           <div className="w-full max-w-xl bg-[#181114] rounded-xl border border-[#34252B] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="sticky top-0 z-10 px-5 py-4 border-b border-[#34252B] flex items-center justify-between bg-[#150E11]">
+            <div className="relative z-10 flex-shrink-0 px-5 py-4 border-b border-[#34252B] flex items-center justify-between bg-[#150E11]">
               <div>
                 <p className="font-mono text-sm font-semibold text-[#D8B47A]">{selectedOrder.id}</p>
                 <p className="text-[11px] text-[#9F8A90]">

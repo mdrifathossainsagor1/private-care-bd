@@ -181,7 +181,7 @@ interface StoreContextValue {
   savePaymentSettings: (settings: PaymentSettings) => void;
   saveSiteSettings: (settings: SiteSettings) => void;
   courierSettings: CourierSettings;
-  saveCourierSettings: (settings: CourierSettings) => void;
+  saveCourierSettings: (settings: CourierSettings) => Promise<void>;
   exportBackup: () => StoreBackup;
   importBackup: (json: string) => Promise<{ ok: boolean; error?: string }>;
 }
@@ -988,17 +988,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const saveCourierSettings = useCallback(
-    (settings: CourierSettings) => {
-      setCourierSettings(settings);
-      void storeApi
-        .saveCourierSettings(settings)
-        .then(() => showToast('Steadfast API সেটিংস সংরক্ষিত হয়েছে'))
-        .catch((error) =>
-          showToast(
-            error instanceof Error ? error.message : 'Steadfast সেটিংস সংরক্ষণ ব্যর্থ।',
-            'error',
-          ),
-        );
+    async (settings: CourierSettings) => {
+      const saved = await storeApi.saveCourierSettings(settings);
+      setCourierSettings(saved);
+      showToast('Steadfast API সেটিংস সংরক্ষিত হয়েছে');
     },
     [showToast],
   );

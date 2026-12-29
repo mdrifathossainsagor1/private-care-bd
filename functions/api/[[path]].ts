@@ -895,12 +895,21 @@ async function route(request: Request, env: Env): Promise<Response> {
       const raw = await request.json() as Partial<CourierSettings>;
       const settings: CourierSettings = {
         enabled: Boolean(raw.enabled),
-        apiKey: cleanText(String(raw.apiKey || ''), 120),
-        secretKey: cleanText(String(raw.secretKey || ''), 120),
+        apiKey: String(raw.apiKey || '').trim().slice(0, 120),
+        secretKey: String(raw.secretKey || '').trim().slice(0, 120),
         defaultWeight: Math.max(0.1, Number(raw.defaultWeight) || 1),
       };
       await putRecord(db, 'courierSettings', 'global', settings);
       return json(settings);
+    }
+    if (pathname === '/api/admin/courier/settings' && request.method === 'GET') {
+      const settings = await getRecord<CourierSettings>(db, 'courierSettings', 'global');
+      return json({
+        enabled: Boolean(settings?.enabled),
+        hasApiKey: Boolean(settings?.apiKey),
+        hasSecretKey: Boolean(settings?.secretKey),
+        defaultWeight: settings?.defaultWeight || 1,
+      });
     }
     if (pathname === '/api/admin/courier/create' && request.method === 'POST') {
       const body = await request.json() as { orderId?: string };
@@ -908,22 +917,30 @@ async function route(request: Request, env: Env): Promise<Response> {
       const settings = await getRecord<CourierSettings>(db, 'courierSettings', 'global');
       if (!order) return error('অর্ডারটি পাওয়া যায়নি।', 404);
       if (!settings) return error('Steadfast সেটিংস সংরক্ষণ করুন।', 409);
-      const raw = await steadfastRequest(settings, '/api/v1/create_order', {
-        method: 'POST',
-        body: JSON.stringify({
-          invoice: order.id,
-          recipient_name: order.customerName,
-          recipient_phone: order.customerPhone,
-          recipient_address: `${order.customerAddress}, ${order.district}`,
-          cod_amount: order.total,
-          note: order.customerNote || 'Private Care BD order',
-          item_description: order.items.map((item) => item.productName).join(', '),
-          item_weight: settings.defaultWeight,
-          total_lot: order.items.reduce((sum, item) => sum + item.quantity, 0),
-          recipient_district: order.district,
-          recipient_area: order.customerAddress,
-        }),
-      });
+      let raw: unknown;
+      try {
+        raw = await steadfastRequest(settings, '/api/v1/create_order', {
+          method: 'POST',
+          body: JSON.stringify({
+            invoice: order.id,
+            recipient_name: order.customerName,
+            recipient_phone: order.customerPhone,
+            recipient_address: `${order.customerAddress}, ${order.district}`,
+            cod_amount: order.total,
+            note: order.customerNote || 'Private Care BD order',
+            item_description: order.items.map((item) => item.productName).join(', '),
+            item_weight: settings.defaultWeight,
+            total_lot: order.items.reduce((sum, item) => sum + item.quantity, 0),
+            recipient_district: order.district,
+            recipient_area: order.customerAddress,
+          }),
+        });
+      } catch (apiError) {
+        return error(
+          apiError instanceof Error ? apiError.message : 'Steadfast parcel তৈরি ব্যর্থ।',
+          502,
+        );
+      }
       const trackingCode = String(
         findValue(raw, ['tracking_code', 'trackingCode', 'consignment_id', 'consignmentId']) || '',
       ).trim();
@@ -941,10 +958,18 @@ async function route(request: Request, env: Env): Promise<Response> {
       const settings = await getRecord<CourierSettings>(db, 'courierSettings', 'global');
       if (!settings) return error('Steadfast সেটিংস সংরক্ষণ করুন।', 409);
       const trackingCode = decodeURIComponent(statusMatch[1]);
-      const raw = await steadfastRequest(
-        settings,
-        `/api/v1/get_status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
-      );
+      let raw: unknown;
+      try {
+        raw = await steadfastRequest(
+          settings,
+          `/api/v1/get_status_by_trackingcode/${encodeURIComponent(trackingCode)}`,
+        );
+      } catch (apiError) {
+        return error(
+          apiError instanceof Error ? apiError.message : 'Steadfast status আনতে ব্যর্থ।',
+          502,
+        );
+      }
       const status = String(findValue(raw, ['delivery_status', 'status', 'deliveryStatus']) || '');
       return json({ ok: true, status, raw });
     }
@@ -952,16 +977,24 @@ async function route(request: Request, env: Env): Promise<Response> {
       const body = await request.json() as { district?: string; area?: string };
       const settings = await getRecord<CourierSettings>(db, 'courierSettings', 'global');
       if (!settings) return error('Steadfast সেটিংস সংরক্ষণ করুন।', 409);
-      const raw = await steadfastRequest(settings, '/api/v1/get_delivery_charge', {
-        method: 'POST',
-        body: JSON.stringify({
-          recipient_district: cleanText(body.district || '', 80),
-          recipient_city: cleanText(body.district || '', 80),
-          recipient_area: cleanText(body.area || '', 120),
-          recipient_zone: cleanText(body.area || '', 120),
-          recipient_country: 'Bangladesh',
-        }),
-      });
+      let raw: unknown;
+      try {
+        raw = await steadfastRequest(settings, '/api/v1/get_delivery_charge', {
+          method: 'POST',
+          body: JSON.stringify({
+            recipient_district: cleanText(body.district || '', 80),
+            recipient_city: cleanText(body.district || '', 80),
+            recipient_area: cleanText(body.area || '', 120),
+            recipient_zone: cleanText(body.area || '', 120),
+            recipient_country: 'Bangladesh',
+          }),
+        });
+      } catch (apiError) {
+        return error(
+          apiError instanceof Error ? apiError.message : 'Steadfast delivery rate আনতে ব্যর্থ।',
+          502,
+        );
+      }
       const charge = Number(findValue(raw, ['delivery_charge', 'deliveryCharge', 'charge', 'delivery_rate']));
       return json({ ok: true, deliveryCharge: Number.isFinite(charge) ? charge : undefined, raw });
     }

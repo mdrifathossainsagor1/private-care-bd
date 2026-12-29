@@ -148,6 +148,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [trackingDraft, setTrackingDraft] = useState('');
   const [courierActionMessage, setCourierActionMessage] = useState('');
   const [courierRate, setCourierRate] = useState<number | null>(null);
+  const [courierVerification, setCourierVerification] = useState('');
   const [printOrder, setPrintOrder] = useState<Order | null>(null);
 
   // Product editor
@@ -159,6 +160,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [courierSettingsDraft, setCourierSettingsDraft] =
     useState<CourierSettings>(courierSettings);
   const [siteDraft, setSiteDraft] = useState<SiteSettings>(siteSettings);
+  useEffect(() => {
+    setCourierSettingsDraft(courierSettings);
+  }, [courierSettings]);
   const [faqsDraft, setFaqsDraft] = useState(
     siteSettings.faqs.map((f) => `${f.question} | ${f.answer}`).join('\n'),
   );
@@ -279,6 +283,23 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       );
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Steadfast delivery rate আনতে ব্যর্থ।', 'error');
+    }
+  };
+
+  const handleVerifyCourierSettings = async () => {
+    try {
+      const result = await storeApi.getCourierSettingsVerification();
+      setCourierVerification(
+        `Saved: enabled=${result.enabled}, API key=${result.hasApiKey ? 'yes' : 'no'}, secret key=${result.hasSecretKey ? 'yes' : 'no'}, weight=${result.defaultWeight}`,
+      );
+      showToast(
+        result.hasApiKey && result.hasSecretKey
+          ? 'D1-এ API key ও secret key সংরক্ষিত আছে'
+          : 'D1-এ API key/secret key পাওয়া যায়নি',
+        result.hasApiKey && result.hasSecretKey ? 'success' : 'error',
+      );
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Saved key verify ব্যর্থ।', 'error');
     }
   };
 
@@ -1318,13 +1339,33 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    saveCourierSettings(courierSettingsDraft);
+                  onClick={async () => {
+                    try {
+                      await saveCourierSettings(courierSettingsDraft);
+                      setCourierSettingsDraft(courierSettingsDraft);
+                    } catch (error) {
+                      showToast(
+                        error instanceof Error
+                          ? error.message
+                          : 'Steadfast API সেটিংস সংরক্ষণ ব্যর্থ।',
+                        'error',
+                      );
+                    }
                   }}
                   className="h-10 px-5 bg-[#8F2644] hover:bg-[#6F1C34] text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   Steadfast API সংরক্ষণ করুন
                 </button>
+                <button
+                  type="button"
+                  onClick={handleVerifyCourierSettings}
+                  className="h-10 px-5 border border-[#D8B47A] text-[#D8B47A] text-xs font-semibold rounded-md cursor-pointer"
+                >
+                  Saved key verify
+                </button>
+                {courierVerification && (
+                  <p className="text-xs text-[#5CC899] font-mono">{courierVerification}</p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">ফ্রি ডেলিভারি সীমা (৳)</label>

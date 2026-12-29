@@ -33,6 +33,13 @@ export interface CourierActionResult {
   error?: string;
 }
 
+export interface CourierSettingsVerification {
+  enabled: boolean;
+  hasApiKey: boolean;
+  hasSecretKey: boolean;
+  defaultWeight: number;
+}
+
 export type StoreRecordKind =
   | 'products'
   | 'orders'
@@ -75,6 +82,8 @@ export const storeApi = {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
+  getCourierSettingsVerification: () =>
+    request<CourierSettingsVerification>('/api/admin/courier/settings'),
   createSteadfastParcel: (orderId: string) =>
     request<CourierActionResult>('/api/admin/courier/create', {
       method: 'POST',

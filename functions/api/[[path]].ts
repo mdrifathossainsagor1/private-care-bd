@@ -65,6 +65,7 @@ interface Env {
   META_PIXEL_ID?: string;
   META_GRAPH_API_VERSION?: string;
   META_TEST_EVENT_CODE?: string;
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 interface PagesContext {
@@ -129,6 +130,30 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
     return value as Record<string, unknown>;
   } catch {
     return null;
+  }
+}
+
+async function verifyTurnstile(
+  request: Request,
+  env: Env,
+  token: unknown,
+): Promise<boolean> {
+  if (!env.TURNSTILE_SECRET_KEY) return true;
+  if (typeof token !== 'string' || !token) return false;
+  try {
+    const form = new FormData();
+    form.append('secret', env.TURNSTILE_SECRET_KEY);
+    form.append('response', token);
+    const ip = request.headers.get('CF-Connecting-IP');
+    if (ip) form.append('remoteip', ip);
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: form,
+    });
+    const data = (await res.json()) as { success?: boolean };
+    return data.success === true;
+  } catch {
+    return false;
   }
 }
 
@@ -661,6 +686,9 @@ async function handleLogin(
 async function createOrder(request: Request, env: Env, db: D1Database): Promise<Response> {
   const body = await readJson(request);
   if (!body) return error('অর্ডারের তথ্য সঠিক নয়।');
+  if (!(await verifyTurnstile(request, env, body.turnstileToken))) {
+    return error('নিরাপত্তা যাচাই ব্যর্থ হয়েছে। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।', 403);
+  }
 
   const customerName = cleanText(body.customerName, 100);
   const customerPhone = normalizeBdPhone(typeof body.customerPhone === 'string' ? body.customerPhone : '');
@@ -962,6 +990,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (pathname === '/api/orders/track' && request.method === 'POST') {
     const body = await readJson(request);
+    if (!(await verifyTurnstile(request, env, body?.turnstileToken))) {
+      return error('নিরাপত্তা যাচাই ব্যর্থ হয়েছে। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।', 403);
+    }
     const orderId = cleanText(body?.orderId, 32).toUpperCase();
     const customerPhone = normalizeBdPhone(
       typeof body?.customerPhone === 'string' ? body.customerPhone : '',

@@ -66,6 +66,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [error, setError] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageUploadError, setImageUploadError] = useState('');
+  const [showReadyImagePicker, setShowReadyImagePicker] = useState(false);
   const [uploadingGalleryImages, setUploadingGalleryImages] = useState(false);
   const [galleryUploadError, setGalleryUploadError] = useState('');
   const [uploadingStoryImages, setUploadingStoryImages] = useState(false);
@@ -490,8 +491,15 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           <div className="space-y-2">
             <label className="block text-xs font-semibold">প্রধান ছবি (কার্ড ও পণ্যের হিরো)</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setShowReadyImagePicker((open) => !open)}
+                className="flex items-center justify-center min-h-11 px-3 rounded-md border border-[#5B4650] bg-[#24191E] text-xs text-[#F6EFEF] cursor-pointer hover:border-[#D8B47A] focus:ring-2 focus:ring-[#D8B47A]"
+              >
+                প্রস্তুত ছবি থেকে বাছুন
+              </button>
               <label className="flex items-center justify-center min-h-11 px-3 rounded-md border border-[#5B4650] bg-[#24191E] text-xs text-[#F6EFEF] cursor-pointer hover:border-[#D8B47A] focus-within:ring-2 focus-within:ring-[#D8B47A]">
-                গ্যালারি / ফাইল থেকে ছবি বাছুন
+                ফোন gallery / file থেকে ছবি বাছুন
                 <input
                   type="file"
                   accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.gif,.avif,.svg,.ico,.jxl"
@@ -530,32 +538,37 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               placeholder="/api/media/product-media/... অথবা https://..."
               className={`${fieldCls} h-10 text-xs font-mono`}
             />
-            <div>
-              <p className="text-[11px] text-[#9F8A90] mb-2">
-                অথবা প্রস্তুত ছবিগুলো থেকে দেখে বাছুন
-              </p>
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                {CURATED_IMAGE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.url}
-                    type="button"
-                    onClick={() => setImage(opt.url)}
-                    className={`aspect-square rounded-lg overflow-hidden border-2 bg-[#22181C] cursor-pointer transition-all ${
-                      image === opt.url
-                        ? 'border-[#D8B47A] ring-1 ring-[#D8B47A]'
-                        : 'border-[#34252B] opacity-70 hover:opacity-100 hover:border-[#D8B47A]/60'
-                    }`}
-                    title={opt.label}
-                  >
-                    <ImageWithFallback
-                      src={opt.url}
-                      alt={opt.label}
-                      className="w-full h-full object-contain"
-                    />
-                  </button>
-                ))}
+            {showReadyImagePicker && (
+              <div className="rounded-lg border border-[#D8B47A]/30 bg-[#22181C] p-3">
+                <p className="text-[11px] text-[#D4C3C7] mb-2">
+                  প্রস্তুত ছবিগুলো থেকে দেখে বাছুন
+                </p>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {CURATED_IMAGE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.url}
+                      type="button"
+                      onClick={() => {
+                        setImage(opt.url);
+                        setShowReadyImagePicker(false);
+                      }}
+                      className={`aspect-square rounded-lg overflow-hidden border-2 bg-[#22181C] cursor-pointer transition-all ${
+                        image === opt.url
+                          ? 'border-[#D8B47A] ring-1 ring-[#D8B47A]'
+                          : 'border-[#34252B] opacity-70 hover:opacity-100 hover:border-[#D8B47A]/60'
+                      }`}
+                      title={opt.label}
+                    >
+                      <ImageWithFallback
+                        src={opt.url}
+                        alt={opt.label}
+                        className="w-full h-full object-contain"
+                      />
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="space-y-2">

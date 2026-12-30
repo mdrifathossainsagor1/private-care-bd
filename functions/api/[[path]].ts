@@ -166,9 +166,9 @@ async function sendMetaCapiEvent(
   customData: Record<string, unknown> = {},
   userData: Record<string, unknown> = {},
   eventSourceUrl?: string,
-): Promise<void> {
+): Promise<{ ok: boolean; status?: number; error?: string }> {
   const token = env.META_CAPI_ACCESS_TOKEN;
-  if (!token) return;
+  if (!token) return { ok: false, error: 'META_CAPI_ACCESS_TOKEN missing' };
   const pixelId = env.META_PIXEL_ID || '1054002800372435';
   const version = env.META_GRAPH_API_VERSION || 'v21.0';
   const normalizedPhone =
@@ -217,10 +217,17 @@ async function sendMetaCapiEvent(
       },
     );
     if (!response.ok) {
-      console.error('Meta CAPI failed', response.status);
+      const text = await response.text();
+      console.error('Meta CAPI failed', response.status, text);
+      return { ok: false, status: response.status, error: text };
     }
+    return { ok: true, status: response.status };
   } catch (error) {
     console.error('Meta CAPI request failed', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Meta CAPI request failed',
+    };
   }
 }
 
@@ -850,7 +857,7 @@ async function createOrder(request: Request, env: Env, db: D1Database): Promise<
     }
     throw cause;
   }
-  await sendMetaCapiEvent(
+  const result = await sendMetaCapiEvent(
     env,
     request,
     'Purchase',
@@ -937,7 +944,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       body?.customData && typeof body.customData === 'object' && !Array.isArray(body.customData)
         ? (body.customData as Record<string, unknown>)
         : {};
-    await sendMetaCapiEvent(
+    const result = await sendMetaCapiEvent(
       env,
       request,
       eventName,
@@ -946,7 +953,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       {},
       typeof body?.eventSourceUrl === 'string' ? body.eventSourceUrl : undefined,
     );
-    return json({ ok: true });
+    return json(result);
   }
 
   if (pathname === '/api/orders' && request.method === 'POST') {

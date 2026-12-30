@@ -110,7 +110,7 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
                 className="w-full h-full flex items-center justify-center text-center px-3 border border-[#D8B47A]/70 rounded-sm"
                 style={{
                   background: 'linear-gradient(135deg, #8F2644 0%, #4A1222 100%)',
-                  transform: `translateY(${isOpen ? '-38px' : '8px'}) translateZ(0px)`,
+                  transform: `translateY(${isOpen ? '-62px' : '8px'}) translateZ(0px)`,
                   transition: 'transform 550ms cubic-bezier(0.16, 1, 0.3, 1) 120ms',
                   boxShadow: isOpen ? '0 14px 30px rgba(0,0,0,0.55)' : 'none',
                 }}
@@ -198,9 +198,9 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
                 width: `${W}px`,
                 height: `${D}px`,
                 left: 0,
-                top: `${-D / 2}px`,
+                top: `${-D}px`,
                 transformOrigin: 'center bottom',
-                transform: `rotateX(${isOpen ? 205 : 90}deg)`,
+                transform: `translateZ(76px) rotateX(${isOpen ? 205 : 90}deg)`,
                 transition: 'transform 600ms cubic-bezier(0.16, 1, 0.3, 1)',
                 background: 'linear-gradient(145deg, #D4BA99 0%, #C2A581 100%)',
                 backfaceVisibility: 'visible',
@@ -256,35 +256,35 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
       </div>
 
       {/* Explainer Panel */}
-      <div className="lg:col-span-5 p-7 sm:p-9 flex flex-col justify-center">
-        <p className="text-xs font-medium text-[#5CC899] mb-1.5 inline-flex items-center gap-1.5">
+      <div className="lg:col-span-5 p-7 sm:p-9 flex flex-col justify-center bg-[linear-gradient(145deg,#FFFDFC_0%,#F8E9E2_55%,#EED7CF_100%)]">
+        <p className="text-xs font-medium text-[#347A5C] mb-1.5 inline-flex items-center gap-1.5">
           <Lock className="w-3.5 h-3.5" />
           ইন্টারেক্টিভ আনবক্সিং প্রিভিউ
         </p>
-        <h3 className="font-serif-bn text-2xl font-semibold text-[#F6EFEF] leading-snug">
+        <h3 className="font-serif-bn text-2xl font-semibold text-[#3D2925] leading-snug">
           হাতে পাওয়ার আগেই দেখে নিন গোপনীয় বক্সটি কেমন হবে
         </h3>
-        <p className="mt-3 text-sm text-[#D4C3C7] leading-relaxed">
+        <p className="mt-3 text-sm text-[#5A403A] leading-relaxed">
           ডেলিভারি ম্যান বা পরিবারের কেউ বাইরে থেকে বক্সটি দেখলেও কোনোভাবেই বুঝতে পারবে না ভেতরে
           কী আছে। শুধুমাত্র আপনিই বক্স খোলার পর ভেতরে প্রিমিয়াম ভেলভেট প্যাকটি দেখতে পাবেন।
         </p>
 
-        <div className="mt-6 space-y-3 text-xs text-[#D4C3C7] border-t border-[#34252B] pt-5">
+        <div className="mt-6 space-y-3 text-xs text-[#5A403A] border-t border-[#8F2644]/15 pt-5">
           <div className="flex items-start justify-between gap-3">
-            <span className="text-[#9F8A90]">বাইরের বক্স</span>
-            <span className="font-semibold text-[#F6EFEF] text-right">
+            <span className="text-[#755950]">বাইরের বক্স</span>
+            <span className="font-semibold text-[#3D2925] text-right">
               সম্পূর্ণ সাধারণ ম্যাট কার্টন
             </span>
           </div>
           <div className="flex items-start justify-between gap-3">
-            <span className="text-[#9F8A90]">কুরিয়ার লেবেলে লেখা</span>
-            <span className="font-mono font-semibold text-[#D8B47A] text-right">
+            <span className="text-[#755950]">কুরিয়ার লেবেলে লেখা</span>
+            <span className="font-mono font-semibold text-[#8F2644] text-right">
               {discreetLabel}
             </span>
           </div>
           <div className="flex items-start justify-between gap-3">
-            <span className="text-[#9F8A90]">শপের নাম / লোগো</span>
-            <span className="font-semibold text-[#5CC899] text-right">বাইরে থাকবে না</span>
+            <span className="text-[#755950]">শপের নাম / লোগো</span>
+            <span className="font-semibold text-[#347A5C] text-right">বাইরে থাকবে না</span>
           </div>
         </div>
       </div>

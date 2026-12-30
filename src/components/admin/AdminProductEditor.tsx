@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
-import { IMAGE_LIBRARY } from '../../data/defaults';
+import { CURATED_IMAGE_OPTIONS, IMAGE_LIBRARY } from '../../data/defaults';
 import { Product, ProductVariant } from '../../types';
 import { ImageWithFallback } from '../ImageWithFallback';
 import { sanitizeMultilineText, sanitizeText, sanitizeUrl, toSlug } from '../../utils/security';
@@ -148,6 +148,14 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const handleRemoveVariant = (idx: number) => {
     if (variants.length <= 1) return;
     setVariants((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleAddGalleryImage = (url: string) => {
+    setGalleryText((previous) => {
+      const urls = previous.split('\n').map((item) => item.trim()).filter(Boolean);
+      if (urls.includes(url)) return previous;
+      return [...urls, url].join('\n');
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -522,6 +530,32 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               placeholder="/api/media/product-media/... অথবা https://..."
               className={`${fieldCls} h-10 text-xs font-mono`}
             />
+            <div>
+              <p className="text-[11px] text-[#9F8A90] mb-2">
+                অথবা প্রস্তুত ছবিগুলো থেকে দেখে বাছুন
+              </p>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {CURATED_IMAGE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.url}
+                    type="button"
+                    onClick={() => setImage(opt.url)}
+                    className={`aspect-square rounded-lg overflow-hidden border-2 bg-[#22181C] cursor-pointer transition-all ${
+                      image === opt.url
+                        ? 'border-[#D8B47A] ring-1 ring-[#D8B47A]'
+                        : 'border-[#34252B] opacity-70 hover:opacity-100 hover:border-[#D8B47A]/60'
+                    }`}
+                    title={opt.label}
+                  >
+                    <ImageWithFallback
+                      src={opt.url}
+                      alt={opt.label}
+                      className="w-full h-full object-contain"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -561,6 +595,28 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               placeholder="https://example.com/product-photo.webp"
               className={`${fieldCls} py-2 text-xs font-mono`}
             />
+            <div>
+              <p className="text-[11px] text-[#9F8A90] mb-2">
+                প্রস্তুত ছবিগুলো থেকে গ্যালারিতে যোগ করুন
+              </p>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {CURATED_IMAGE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.url}
+                    type="button"
+                    onClick={() => handleAddGalleryImage(opt.url)}
+                    className="aspect-square rounded-lg overflow-hidden border border-[#34252B] bg-[#22181C] cursor-pointer hover:border-[#D8B47A] hover:opacity-100 opacity-75 transition-all"
+                    title={`${opt.label} — গ্যালারিতে যোগ করুন`}
+                  >
+                    <ImageWithFallback
+                      src={opt.url}
+                      alt={opt.label}
+                      className="w-full h-full object-contain"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
               {[image, ...galleryText.split('\n').map((url) => url.trim()).filter(Boolean)]
                 .filter(Boolean)

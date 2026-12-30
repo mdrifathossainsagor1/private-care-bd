@@ -93,6 +93,7 @@ export interface PlaceOrderPayload {
   senderNumber?: string;
   trxId?: string;
   couponCode?: string;
+  turnstileToken?: string;
   saveAddress?: boolean;
 }
 
@@ -144,7 +145,11 @@ interface StoreContextValue {
   validateCoupon: (code: string, subtotal: number) => CouponValidationResult;
   // Orders & Reviews
   placeOrder: (payload: PlaceOrderPayload) => Promise<PlaceOrderResult>;
-  trackOrder: (orderId: string, customerPhone: string) => Promise<Order | null>;
+  trackOrder: (
+    orderId: string,
+    customerPhone: string,
+    turnstileToken?: string,
+  ) => Promise<Order | null>;
   // Admin auth
   adminSetupRequired: boolean;
   isAdminAuthenticated: boolean;
@@ -571,6 +576,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           senderNumber,
           trxId,
           couponCode: payload.couponCode?.trim() || undefined,
+          turnstileToken: payload.turnstileToken,
         });
         setOrders((prev) => [order, ...prev]);
         setProducts((prev) =>
@@ -629,11 +635,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const trackOrder = useCallback(
-    async (orderId: string, customerPhone: string): Promise<Order | null> => {
+    async (
+      orderId: string,
+      customerPhone: string,
+      turnstileToken?: string,
+    ): Promise<Order | null> => {
       const cleanedId = sanitizeText(orderId, 24).toUpperCase();
       const cleanedPhone = normalizeBdPhone(customerPhone);
       if (!cleanedId || !isValidBdPhone(cleanedPhone)) return null;
-      const response = await storeApi.trackOrder(cleanedId, cleanedPhone);
+      const response = await storeApi.trackOrder(cleanedId, cleanedPhone, turnstileToken);
       return response.order;
     },
     [],

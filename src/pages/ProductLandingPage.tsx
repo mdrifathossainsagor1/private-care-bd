@@ -377,7 +377,85 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         </div>
       </section>
 
-      {/* Section 2: Editorial Story & Numbered Benefits */}
+      {/* Section 2: What Customer Receives */}
+      <section className="bg-[#150E11] border-y border-[#34252B]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+          <div className="max-w-2xl mb-8">
+            <p className="text-xs font-medium text-[#D8B47A] mb-1.5">অর্ডার করলে যা পাবেন</p>
+            <h2 className="font-serif-bn text-2xl sm:text-3xl font-semibold text-[#F6EFEF] leading-snug">
+              এই পণ্য অর্ডার করলে আপনি কী পাবেন?
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-[#D4C3C7] leading-relaxed">
+              আপনার নির্বাচিত পণ্য, পরিমাণ ও প্যাকেজিংসহ অর্ডারটি কীভাবে পৌঁছাবে—সবকিছু এক নজরে।
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="sm:col-span-2 lg:col-span-1 bg-[#181114] border border-[#34252B] rounded-xl p-5">
+              <div className="flex items-center gap-3">
+                <ImageWithFallback
+                  src={product.image}
+                  alt={product.name}
+                  className="w-16 h-16 rounded-lg object-contain bg-[#22181C] shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs text-[#9F8A90]">নির্বাচিত পণ্য</p>
+                  <h3 className="text-sm font-semibold text-[#F6EFEF] leading-snug mt-1">
+                    {product.name}
+                  </h3>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[#34252B] text-xs text-[#D4C3C7] space-y-1.5">
+                <p>
+                  ভ্যারিয়েন্ট: <span className="text-[#F6EFEF]">{activeVariant.label}</span>
+                </p>
+                <p>
+                  পরিমাণ: <span className="font-mono text-[#F6EFEF]">{quantity}টি</span>
+                </p>
+                <p>
+                  মোট: <span className="font-mono text-[#D8B47A]">{formatBDT(orderTotal)}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-[#181114] border border-[#34252B] rounded-xl p-5">
+              <div className="w-9 h-9 rounded-lg bg-[#2A2117] border border-[#D8B47A]/25 flex items-center justify-center">
+                <Lock className="w-4 h-4 text-[#D8B47A]" />
+              </div>
+              <h3 className="text-base font-semibold text-[#F6EFEF] mt-4">গোপনীয় প্যাকেজিং</h3>
+              <p className="mt-2 text-sm text-[#D4C3C7] leading-relaxed">
+                সাধারণ আনব্র্যান্ডেড বক্সে সিল করে পাঠানো হবে। বাইরে শপের নাম বা পণ্যের তথ্য লেখা থাকবে না।
+              </p>
+            </div>
+
+            <div className="bg-[#181114] border border-[#34252B] rounded-xl p-5">
+              <div className="w-9 h-9 rounded-lg bg-[#12201A] border border-[#5CC899]/25 flex items-center justify-center">
+                <Check className="w-4 h-4 text-[#5CC899]" />
+              </div>
+              <h3 className="text-base font-semibold text-[#F6EFEF] mt-4">পণ্য হাতে পেয়ে পেমেন্ট</h3>
+              <p className="mt-2 text-sm text-[#D4C3C7] leading-relaxed">
+                ক্যাশ অন ডেলিভারিতে আগে একটাকাও অগ্রিম নয়। পণ্য হাতে পেয়ে সিল ও প্যাকেজিং দেখে তারপর টাকা দিবেন।
+              </p>
+            </div>
+
+            <div className="bg-[#181114] border border-[#34252B] rounded-xl p-5">
+              <div className="w-9 h-9 rounded-lg bg-[#2A2117] border border-[#D8B47A]/25 flex items-center justify-center">
+                <Truck className="w-4 h-4 text-[#D8B47A]" />
+              </div>
+              <h3 className="text-base font-semibold text-[#F6EFEF] mt-4">সারাদেশে ডেলিভারি</h3>
+              <p className="mt-2 text-sm text-[#D4C3C7] leading-relaxed">
+                {product.freeDelivery
+                  ? 'এই পণ্যটি ফ্রি ডেলিভারি সুবিধায় সারাদেশে পাঠানো হবে।'
+                  : paymentSettings.freeDeliveryThreshold > 0
+                  ? `${formatBDT(paymentSettings.freeDeliveryThreshold)}+ অর্ডারে ফ্রি ডেলিভারি; অন্যথায় কুরিয়ার চার্জ প্রযোজ্য।`
+                  : 'সারাদেশে নিরাপদ কুরিয়ার ডেলিভারির মাধ্যমে পণ্য পৌঁছে যাবে।'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: Editorial Story & Numbered Benefits */}
       <section className="bg-[#150E11] border-y border-[#34252B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
           <div className="max-w-2xl mb-12">
@@ -428,7 +506,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         </div>
       </section>
 
-      {/* Section 3: Ingredients & Usage Ritual */}
+      {/* Section 4: Ingredients & Usage Ritual */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="bg-[#181114] border border-[#34252B] rounded-2xl p-6 sm:p-8">
@@ -465,12 +543,12 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         </div>
       </section>
 
-      {/* Section 4: Interactive 3D Discreet Parcel Preview */}
+      {/* Section 5: Interactive 3D Discreet Parcel Preview */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
         <DiscreetBox3D discreetLabel={product.discreetLabel} />
       </section>
 
-      {/* Section 5: Reviews & Product FAQ */}
+      {/* Section 6: Reviews & Product FAQ */}
       {(productReviews.length > 0 || product.faqs.length > 0) && (
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
@@ -538,7 +616,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         </section>
       )}
 
-      {/* Section 6: Embedded Express Order Form */}
+      {/* Section 7: Embedded Express Order Form */}
       <section
         id="express-order"
         className="bg-[#150E11] border-t border-[#34252B] py-20 sm:py-28 scroll-mt-16"

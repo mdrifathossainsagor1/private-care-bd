@@ -51,13 +51,28 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
   return (
     <div className="bg-[#181114] border border-[#34252B] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-xl shadow-black/40">
       {/* Interactive 3D Stage */}
-      <div className="lg:col-span-7 bg-[radial-gradient(circle_at_center,#FFF1F5_0%,#FBE5EC_72%,#FFF9FA_100%)] min-h-[340px] sm:min-h-[390px] flex flex-col items-center justify-between p-5 sm:p-7 select-none relative overflow-hidden border-b lg:border-b-0 lg:border-r border-[#34252B]">
-        <div className="w-full flex items-center justify-between text-xs text-[#D4C3C7]">
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <RotateCw className="w-3.5 h-3.5 text-[#D8B47A]" />
+      <div className="lg:col-span-7 bg-[radial-gradient(circle_at_50%_42%,#FFFDFC_0%,#F8E8DF_38%,#EBCFC7_72%,#D7B7AE_100%)] min-h-[340px] sm:min-h-[390px] flex flex-col items-center justify-between p-5 sm:p-7 select-none relative overflow-hidden border-b lg:border-b-0 lg:border-r border-[#34252B]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-35 bg-[linear-gradient(rgba(92,54,44,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(92,54,44,.08)_1px,transparent_1px)] bg-[size:28px_28px]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute w-72 h-72 rounded-full border border-[#8F2644]/10 -top-28 -right-24"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute w-56 h-56 rounded-full border border-[#8F2644]/10 -bottom-32 -left-20"
+        />
+
+        <div className="w-full flex items-center justify-between text-xs text-[#3D2925] relative z-10">
+          <span className="inline-flex items-center gap-1.5 font-semibold bg-white/65 border border-[#8F2644]/15 rounded-full px-3 py-1.5 shadow-sm">
+            <RotateCw className="w-3.5 h-3.5 text-[#8F2644]" />
             ঘুরিয়ে দেখতে ড্র্যাগ করুন
           </span>
-          <span className="font-mono text-[11px] text-[#9F8A90]">3D Preview</span>
+          <span className="font-mono text-[11px] text-[#5A403A] bg-white/55 border border-[#8F2644]/10 rounded-full px-2.5 py-1">
+            3D Preview
+          </span>
         </div>
 
         {/* 3D Scene */}
@@ -66,7 +81,7 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`flex-1 w-full flex items-center justify-center touch-none ${
+          className={`flex-1 w-full flex items-center justify-center touch-none relative z-10 ${
             dragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
           style={{ perspective: '980px' }}
@@ -213,11 +228,11 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
         </div>
 
         {/* Interactive Controls */}
-        <div className="w-full flex flex-wrap items-center justify-center gap-2 pt-2">
+        <div className="w-full flex flex-wrap items-center justify-center gap-2 pt-2 relative z-10">
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold bg-[#8F2644] hover:bg-[#6F1C34] text-white rounded-md transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold bg-[#8F2644] hover:bg-[#6F1C34] text-white rounded-full transition-all cursor-pointer shadow-lg shadow-[#8F2644]/25"
           >
             <PackageOpen className="w-3.5 h-3.5" />
             <span>{isOpen ? 'বক্স বন্ধ করুন' : 'বক্স খুলে দেখুন'}</span>
@@ -225,7 +240,7 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
           <button
             type="button"
             onClick={focusLabel}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium bg-[#22181C] border border-[#3E2B32] hover:border-[#D8B47A] text-[#F6EFEF] rounded-md transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold bg-white/80 border border-[#8F2644]/20 hover:border-[#8F2644]/50 text-[#4A2926] rounded-full transition-colors cursor-pointer shadow-sm"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>লেবেল দেখুন</span>
@@ -233,7 +248,7 @@ export const DiscreetBox3D: React.FC<DiscreetBox3DProps> = ({
           <button
             type="button"
             onClick={resetView}
-            className="h-9 px-3 text-xs font-medium bg-[#22181C] border border-[#3E2B32] hover:border-[#D8B47A] text-[#D4C3C7] rounded-md transition-colors cursor-pointer"
+            className="h-9 px-3 text-xs font-semibold bg-white/80 border border-[#8F2644]/20 hover:border-[#8F2644]/50 text-[#4A2926] rounded-full transition-colors cursor-pointer shadow-sm"
           >
             রিসেট
           </button>

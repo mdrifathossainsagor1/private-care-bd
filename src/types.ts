@@ -50,6 +50,7 @@ export interface Product {
   storyTitle: string;
   storyBody: string;
   benefits: ProductBenefit[];
+  includedItems?: string[];
   ingredients: string[];
   usageSteps: string[];
   storyImages?: string[];

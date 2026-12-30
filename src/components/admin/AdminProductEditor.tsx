@@ -47,6 +47,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [benefitsText, setBenefitsText] = useState(
     initial?.benefits.map((b) => `${b.title} | ${b.description}`).join('\n') || '',
   );
+  const [includedItemsText, setIncludedItemsText] = useState(
+    initial?.includedItems?.join('\n') || '',
+  );
   const [ingredientsText, setIngredientsText] = useState(initial?.ingredients.join('\n') || '');
   const [usageText, setUsageText] = useState(initial?.usageSteps.join('\n') || '');
   const [faqsText, setFaqsText] = useState(
@@ -204,6 +207,11 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       .map((l) => sanitizeText(l, 160))
       .filter(Boolean);
 
+    const includedItems = includedItemsText
+      .split('\n')
+      .map((l) => sanitizeText(l, 180))
+      .filter(Boolean);
+
     const usageSteps = usageText
       .split('\n')
       .map((l) => sanitizeText(l, 220))
@@ -273,6 +281,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 description: 'আনব্র্যান্ডেড বক্সে সম্পূর্ণ নিরাপদে পৌঁছে দেওয়া হয়।',
               },
             ],
+      includedItems: includedItems.length > 0 ? includedItems : undefined,
       ingredients: ingredients.length > 0 ? ingredients : ['নিরাপদ ও মানসম্মত উপাদান'],
       usageSteps: usageSteps.length > 0 ? usageSteps : ['প্যাকেটের নির্দেশনা অনুসরণ করুন।'],
       variants: cleanVariants,
@@ -715,6 +724,18 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1 text-[#D4C3C7]">
+                  প্যাকেজে যা থাকবে (প্রতি লাইনে ১টি)
+                </label>
+                <textarea
+                  rows={3}
+                  value={includedItemsText}
+                  onChange={(e) => setIncludedItemsText(e.target.value)}
+                  placeholder={'১টি পণ্য (৫০ মিলি)\n১টি গোপনীয় প্যাকেজ\n১টি কুরিয়ার লেবেল'}
+                  className={`${fieldCls} py-2 text-xs`}
+                />
+              </div>
               <div>
                 <label className="block text-xs font-medium mb-1 text-[#D4C3C7]">
                   উপাদান (প্রতি লাইনে ১টি)

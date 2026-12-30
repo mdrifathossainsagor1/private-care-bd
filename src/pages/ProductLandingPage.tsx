@@ -452,6 +452,26 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
               </p>
             </div>
           </div>
+
+          <div className="mt-5 bg-[#181114] border border-[#34252B] rounded-xl p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 mb-4">
+              <ShoppingBag className="w-4 h-4 text-[#D8B47A]" />
+              <h3 className="text-base font-semibold text-[#F6EFEF]">এই প্যাকেজে যা থাকবে</h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {(product.includedItems?.length ? product.includedItems : product.ingredients).map(
+                (item) => (
+                  <div
+                    key={item}
+                    className="flex items-start gap-2.5 rounded-lg bg-[#22181C] border border-[#34252B] px-3.5 py-3 text-sm text-[#D4C3C7]"
+                  >
+                    <Check className="w-4 h-4 text-[#5CC899] shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </div>
+                ),
+              )}
+            </div>
+          </div>
         </div>
       </section>
 

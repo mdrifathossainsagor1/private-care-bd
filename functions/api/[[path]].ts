@@ -46,6 +46,16 @@ interface R2Object {
   httpEtag: string;
 }
 
+interface R2ListedObject {
+  key: string;
+}
+
+interface R2ListResult {
+  objects: R2ListedObject[];
+  truncated: boolean;
+  cursor?: string;
+}
+
 interface R2Bucket {
   get(key: string): Promise<R2Object | null>;
   put(
@@ -54,6 +64,7 @@ interface R2Bucket {
     options: { httpMetadata: { contentType: string; cacheControl: string } },
   ): Promise<unknown>;
   delete(key: string): Promise<void>;
+  list(options: { prefix: string; limit: number; cursor?: string }): Promise<R2ListResult>;
 }
 
 interface Env {
@@ -1239,6 +1250,27 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     if (pathname === '/api/admin/backup' && request.method === 'PUT') {
       return handleBackup(request, db, env, new URL(request.url).origin);
+    }
+    if (pathname === '/api/admin/media' && request.method === 'GET') {
+      const keys: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const result = await env.MEDIA.list({
+          prefix: 'product-media/',
+          limit: 1000,
+          ...(cursor ? { cursor } : {}),
+        });
+        keys.push(...result.objects.map((object) => object.key));
+        cursor = result.truncated ? result.cursor : undefined;
+      } while (cursor);
+      const urls = Array.from(
+        new Set(
+          keys
+            .filter((key) => /\.(?:avif|bmp|gif|heic|heif|ico|jxl|jpeg|jpg|png|svg|tiff?|webp)$/i.test(key))
+            .map((key) => `/api/media/${key}`),
+        ),
+      ).sort();
+      return json({ ok: true, urls });
     }
     if (pathname === '/api/admin/media' && request.method === 'POST') {
       const form = await request.formData();

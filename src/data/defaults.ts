@@ -18,6 +18,7 @@ export const CURATED_IMAGE_OPTIONS = [
   { label: 'Happy Couple Moments', url: IMAGE_LIBRARY.coupleMoments },
   { label: 'Woman Wellness Ritual', url: IMAGE_LIBRARY.womanWellness },
   { label: 'Discreet Parcel Delivery', url: IMAGE_LIBRARY.discreetBox },
+  { label: 'Classic Couple Hero', url: IMAGE_LIBRARY.classicHero },
   { label: 'Botanical Massage Oil', url: IMAGE_LIBRARY.massageOil },
   { label: 'Velvet Couple Gift Box', url: IMAGE_LIBRARY.giftBox },
   { label: 'Intimate Care Serum', url: IMAGE_LIBRARY.serum },

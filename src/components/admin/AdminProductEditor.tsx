@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { CURATED_IMAGE_OPTIONS, IMAGE_LIBRARY } from '../../data/defaults';
 import { Product, ProductVariant } from '../../types';
@@ -67,10 +67,52 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageUploadError, setImageUploadError] = useState('');
   const [showReadyImagePicker, setShowReadyImagePicker] = useState(false);
+  const [readyMediaUrls, setReadyMediaUrls] = useState<string[]>([]);
+  const [loadingReadyMedia, setLoadingReadyMedia] = useState(false);
   const [uploadingGalleryImages, setUploadingGalleryImages] = useState(false);
   const [galleryUploadError, setGalleryUploadError] = useState('');
   const [uploadingStoryImages, setUploadingStoryImages] = useState(false);
   const [storyUploadError, setStoryUploadError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadReadyMedia = async () => {
+      setLoadingReadyMedia(true);
+      try {
+        const response = await fetch('/api/admin/media', { credentials: 'include' });
+        const data = (await response.json()) as { ok?: boolean; urls?: unknown; error?: string };
+        if (!response.ok || data.ok !== true || !Array.isArray(data.urls)) {
+          throw new Error(data.error || 'প্রস্তুত ছবির তালিকা load করা যায়নি।');
+        }
+        if (!cancelled) {
+          setReadyMediaUrls(
+            data.urls.filter((url): url is string => typeof url === 'string' && url.length > 0),
+          );
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setImageUploadError(
+            loadError instanceof Error
+              ? loadError.message
+              : 'প্রস্তুত ছবির তালিকা load করা যায়নি।',
+          );
+        }
+      } finally {
+        if (!cancelled) setLoadingReadyMedia(false);
+      }
+    };
+    void loadReadyMedia();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const readyImageOptions = [
+    ...CURATED_IMAGE_OPTIONS,
+    ...readyMediaUrls.map((url, idx) => ({ label: `প্রস্তুত ছবি ${idx + 1}`, url })),
+  ].filter(
+    (option, idx, all) => all.findIndex((candidate) => candidate.url === option.url) === idx,
+  );
 
   const handleImageUpload = async (file: File | undefined) => {
     if (!file) return;
@@ -543,8 +585,13 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 <p className="text-[11px] text-[#D4C3C7] mb-2">
                   প্রস্তুত ছবিগুলো থেকে দেখে বাছুন
                 </p>
+                {loadingReadyMedia && (
+                  <p className="text-[11px] text-[#D8B47A] mb-2">
+                    সব প্রস্তুত ছবি load হচ্ছে…
+                  </p>
+                )}
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {CURATED_IMAGE_OPTIONS.map((opt) => (
+                  {readyImageOptions.map((opt) => (
                     <button
                       key={opt.url}
                       type="button"
@@ -613,7 +660,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 প্রস্তুত ছবিগুলো থেকে গ্যালারিতে যোগ করুন
               </p>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                {CURATED_IMAGE_OPTIONS.map((opt) => (
+                {readyImageOptions.map((opt) => (
                   <button
                     key={opt.url}
                     type="button"

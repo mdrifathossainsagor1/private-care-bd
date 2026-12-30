@@ -160,15 +160,16 @@ export const storeApi = {
     senderNumber?: string;
     trxId?: string;
     couponCode?: string;
+        turnstileToken?: string;
   }) =>
     request<{ order: Order }>('/api/orders', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  trackOrder: (orderId: string, customerPhone: string) =>
+  trackOrder: (orderId: string, customerPhone: string, turnstileToken?: string) =>
     request<{ order: Order | null }>('/api/orders/track', {
       method: 'POST',
-      body: JSON.stringify({ orderId, customerPhone }),
+      body: JSON.stringify({ orderId, customerPhone, turnstileToken }),
     }),
   uploadMedia: async (file: File) => {
     const compressedFile = await compressImageToWebp(file);

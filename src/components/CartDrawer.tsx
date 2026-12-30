@@ -5,6 +5,7 @@ import { Order, OrderItem } from '../types';
 import { formatBDT } from '../utils/security';
 import { ImageWithFallback } from './ImageWithFallback';
 import { OrderForm } from './OrderForm';
+import { trackInitiateCheckout } from '../utils/metaPixel';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -221,7 +222,14 @@ export const CartDrawer: React.FC = () => {
             </p>
             <button
               type="button"
-              onClick={() => setStep('checkout')}
+              onClick={() => {
+                trackInitiateCheckout(
+                  cartSubtotal,
+                  cart.map((item) => item.productId),
+                  cartCount,
+                );
+                setStep('checkout');
+              }}
               className="w-full h-12 bg-[#8F2644] hover:bg-[#6F1C34] border border-[#B03D5D]/40 text-white text-sm font-semibold rounded-md transition-colors cursor-pointer"
             >
               অর্ডার সম্পন্ন করুন

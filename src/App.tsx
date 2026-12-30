@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { HomePage } from './pages/HomePage';
 import { applyAdminSeo, applyHomeSeo, applyProductSeo, applyTrackSeo } from './utils/seo';
+import { trackPageView, trackViewContent } from './utils/metaPixel';
 
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
@@ -141,6 +142,21 @@ const AppShell: React.FC = () => {
       applyHomeSeo(siteSettings);
     }
   }, [route, activeProduct, siteSettings]);
+
+  useEffect(() => {
+    trackPageView();
+  }, [route.view, route.view === 'product' ? route.slug : '']);
+
+  useEffect(() => {
+    if (route.view === 'product' && activeProduct) {
+      trackViewContent({
+        id: activeProduct.id,
+        name: activeProduct.name,
+        price: activeProduct.price,
+        category: activeProduct.category,
+      });
+    }
+  }, [route.view, activeProduct]);
 
   if (isLoading || loadError) {
     if (isLoading) {

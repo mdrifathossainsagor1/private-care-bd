@@ -19,6 +19,7 @@ import { DiscreetBox3D } from '../components/DiscreetBox3D';
 import { GoldSparkButton } from '../components/GoldSparkButton';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { OrderForm } from '../components/OrderForm';
+import { trackInitiateCheckout } from '../utils/metaPixel';
 
 interface ProductLandingPageProps {
   product: Product;
@@ -110,6 +111,11 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
     product.storyImages ?? [IMAGE_LIBRARY.coupleMoments, IMAGE_LIBRARY.womanWellness];
 
   const scrollToOrder = () => {
+    trackInitiateCheckout(
+      activeVariant.price * quantity,
+      [product.id],
+      quantity,
+    );
     const el = document.getElementById('express-order');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };

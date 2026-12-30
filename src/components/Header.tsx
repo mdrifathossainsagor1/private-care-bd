@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Menu, ShoppingBag, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { trackInitiateCheckout } from '../utils/metaPixel';
 
 interface HeaderProps {
   onNavigate: (hash: string) => void;
@@ -8,7 +9,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onNavigate, onScrollToSection }) => {
-  const { siteSettings, cartCount, setIsCartOpen } = useStore();
+  const { siteSettings, cartCount, cartSubtotal, cart, setIsCartOpen } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
 
@@ -100,7 +101,14 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onScrollToSection })
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => setIsCartOpen(true)}
+            onClick={() => {
+              trackInitiateCheckout(
+                cartSubtotal,
+                cart.map((item) => item.productId),
+                cartCount,
+              );
+              setIsCartOpen(true);
+            }}
             className="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium bg-[#8F2644] text-white hover:bg-[#6F1C34] border border-[#A83758]/40 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             aria-label="শপিং ব্যাগ খুলুন"
           >

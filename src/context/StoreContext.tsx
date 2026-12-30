@@ -7,6 +7,10 @@ import {
 } from '../data/defaults';
 import { storeApi, type StoreRecordKind } from '../api/storeApi';
 import {
+  trackAddToCart,
+  trackPurchase,
+} from '../utils/metaPixel';
+import {
   CartItem,
   Coupon,
   CourierSettings,
@@ -380,6 +384,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         return [...prev, { ...incoming, quantity: safeQty }];
       });
+      trackAddToCart({
+        productId: incoming.productId,
+        productName: incoming.productName,
+        price: incoming.price,
+        quantity: safeQty,
+      });
       showToast('পণ্যটি ব্যাগে যোগ করা হয়েছে');
       if (openDrawer) setIsCartOpen(true);
     },
@@ -591,6 +601,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           });
         }
         setRecentOrder(order);
+        trackPurchase({
+          id: order.id,
+          total: order.total,
+          items: order.items.map((item) => ({
+            productId: item.productId,
+            productName: item.productName,
+            price: item.price,
+            quantity: item.quantity,
+          })),
+        });
         showToast(`অর্ডার কনফার্ম হয়েছে (${order.id})`);
         return { ok: true, order };
       } catch (error) {

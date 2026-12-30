@@ -61,6 +61,10 @@ interface Env {
   MEDIA: R2Bucket;
   SESSION_SECRET: string;
   ADMIN_SETUP_TOKEN?: string;
+  META_CAPI_ACCESS_TOKEN?: string;
+  META_PIXEL_ID?: string;
+  META_GRAPH_API_VERSION?: string;
+  META_TEST_EVENT_CODE?: string;
 }
 
 interface PagesContext {
@@ -144,6 +148,80 @@ function cleanText(value: unknown, maxLength: number): string {
   return typeof value === 'string'
     ? value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, maxLength)
     : '';
+}
+
+async function hashSha256(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value.trim().toLowerCase());
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function sendMetaCapiEvent(
+  env: Env,
+  request: Request,
+  eventName: string,
+  eventId: string,
+  customData: Record<string, unknown> = {},
+  userData: Record<string, unknown> = {},
+  eventSourceUrl?: string,
+): Promise<void> {
+  const token = env.META_CAPI_ACCESS_TOKEN;
+  if (!token) return;
+  const pixelId = env.META_PIXEL_ID || '1054002800372435';
+  const version = env.META_GRAPH_API_VERSION || 'v21.0';
+  const normalizedPhone =
+    typeof userData.phone === 'string'
+      ? userData.phone.replace(/[^\d]/g, '')
+      : '';
+  const hashedPhone = normalizedPhone ? await hashSha256(normalizedPhone) : undefined;
+  const externalId =
+    typeof userData.external_id === 'string'
+      ? await hashSha256(userData.external_id)
+      : undefined;
+  const forwardedFor = request.headers.get('x-forwarded-for');
+  const clientIp =
+    request.headers.get('cf-connecting-ip') ||
+    forwardedFor?.split(',')[0]?.trim() ||
+    undefined;
+  const event: Record<string, unknown> = {
+    event_name: eventName,
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: eventId,
+    action_source: 'website',
+    event_source_url:
+      eventSourceUrl ||
+      request.headers.get('referer') ||
+      `https://${request.headers.get('host') || 'private-care-bd.pages.dev'}/`,
+    user_data: {
+      ...(hashedPhone ? { ph: [hashedPhone] } : {}),
+      ...(externalId ? { external_id: [externalId] } : {}),
+      ...(clientIp ? { client_ip_address: clientIp } : {}),
+      client_user_agent: request.headers.get('user-agent') || '',
+    },
+    custom_data: customData,
+  };
+  const testEventCode = env.META_TEST_EVENT_CODE;
+  const body = {
+    data: [event],
+    ...(testEventCode ? { test_event_code: testEventCode } : {}),
+  };
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/${version}/${pixelId}/events?access_token=${encodeURIComponent(token)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+    );
+    if (!response.ok) {
+      console.error('Meta CAPI failed', response.status);
+    }
+  } catch (error) {
+    console.error('Meta CAPI request failed', error);
+  }
 }
 
 function createOrderId(): string {
@@ -772,6 +850,26 @@ async function createOrder(request: Request, env: Env, db: D1Database): Promise<
     }
     throw cause;
   }
+  await sendMetaCapiEvent(
+    env,
+    request,
+    'Purchase',
+    order.id,
+    {
+      content_ids: order.items.map((item) => item.productId),
+      content_name: order.items.map((item) => item.productName).join(', '),
+      content_type: 'product',
+      contents: order.items.map((item) => ({
+        id: item.productId,
+        quantity: item.quantity,
+        item_price: item.price,
+      })),
+      value: order.total,
+      currency: 'BDT',
+      num_items: order.items.reduce((sum, item) => sum + item.quantity, 0),
+    },
+    { phone: order.customerPhone, external_id: order.id },
+  );
   return json({ order });
 }
 
@@ -825,6 +923,30 @@ async function route(request: Request, env: Env): Promise<Response> {
       paymentSettings: paymentSettings || DEFAULT_PAYMENT_SETTINGS,
       siteSettings: siteSettings || DEFAULT_SITE_SETTINGS,
     });
+  }
+
+  if (pathname === '/api/meta/event' && request.method === 'POST') {
+    const body = await readJson(request);
+    const eventName = typeof body?.eventName === 'string' ? body.eventName : '';
+    const eventId = typeof body?.eventId === 'string' ? body.eventId : '';
+    const allowed = ['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Purchase'];
+    if (!allowed.includes(eventName) || !eventId || eventId.length > 100) {
+      return error('Meta event data সঠিক নয়।');
+    }
+    const customData =
+      body?.customData && typeof body.customData === 'object' && !Array.isArray(body.customData)
+        ? (body.customData as Record<string, unknown>)
+        : {};
+    await sendMetaCapiEvent(
+      env,
+      request,
+      eventName,
+      eventId,
+      customData,
+      {},
+      typeof body?.eventSourceUrl === 'string' ? body.eventSourceUrl : undefined,
+    );
+    return json({ ok: true });
   }
 
   if (pathname === '/api/orders' && request.method === 'POST') {

@@ -19,6 +19,7 @@ import {
   isValidBdPhone,
   normalizeBdPhone,
 } from '../utils/security';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 
 interface TrackOrderPageProps {
   onNavigate: (hash: string) => void;
@@ -68,9 +69,15 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ onNavigate }) =>
   const [copiedTracking, setCopiedTracking] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!turnstileToken) {
+      showToast('অনুগ্রহ করে নিরাপত্তা যাচাই সম্পন্ন হওয়া পর্যন্ত অপেক্ষা করুন।', 'error');
+      return;
+    }
     setSearching(true);
     try {
       const normalizedPhone = normalizeBdPhone(customerPhone);
@@ -80,7 +87,7 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ onNavigate }) =>
         showToast('সঠিক ১১ সংখ্যার অর্ডার মোবাইল নম্বর দিন।', 'error');
         return;
       }
-      const found = await trackOrder(orderId, normalizedPhone);
+      const found = await trackOrder(orderId, normalizedPhone, turnstileToken);
       setResult(found);
       setSearched(true);
     } catch (error) {
@@ -92,6 +99,8 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ onNavigate }) =>
       );
     } finally {
       setSearching(false);
+      setTurnstileToken(null);
+      setTurnstileResetKey((key) => key + 1);
     }
   };
 
@@ -180,9 +189,11 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ onNavigate }) =>
           </div>
         </div>
 
+        <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
+
         <button
           type="submit"
-          disabled={searching}
+          disabled={searching || !turnstileToken}
           className="w-full h-11 bg-[#8F2644] hover:bg-[#6F1C34] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
         >
           <Search className="w-4 h-4" />

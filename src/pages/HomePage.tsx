@@ -12,7 +12,6 @@ import { useStore } from '../context/StoreContext';
 import { IMAGE_LIBRARY } from '../data/defaults';
 import { Product } from '../types';
 import { formatBDT } from '../utils/security';
-import { CoupleQuizSection } from '../components/CoupleQuizSection';
 import { DiscreetBox3D } from '../components/DiscreetBox3D';
 import { DiscreetFaqSection } from '../components/DiscreetFaqSection';
 import { GoldSparkButton } from '../components/GoldSparkButton';
@@ -109,12 +108,6 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               >
                 <span>{siteSettings.heroPrimaryCta}</span>
                 <ArrowRight className="w-4 h-4" />
-              </GoldSparkButton>
-              <GoldSparkButton
-                onClick={() => scrollToSection('couple-quiz')}
-                className="h-12 px-5 text-sm font-medium text-[#F6EFEF] border border-[#4B363E] hover:border-[#D8B47A] rounded-md transition-all cursor-pointer"
-              >
-                কোন পণ্যটি আপনার জন্য সেরা?
               </GoldSparkButton>
             </div>
           </div>
@@ -289,9 +282,6 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           </div>
         )}
       </section>
-
-      {/* 3.5 Interactive Couple Product Finder Quiz */}
-      <CoupleQuizSection onNavigate={onNavigate} />
 
       {/* 4. Discreet Packaging & Zero-Advance Trust Story */}
       <section

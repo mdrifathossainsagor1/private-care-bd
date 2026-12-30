@@ -73,13 +73,6 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onScrollToSection })
           </button>
           <button
             type="button"
-            onClick={() => handleSectionClick('couple-quiz')}
-            className="hover:text-[#F6EFEF] hover:underline underline-offset-4 decoration-[#D8B47A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            পছন্দ কুইজ
-          </button>
-          <button
-            type="button"
             onClick={() => handleSectionClick('faq')}
             className="hover:text-[#F6EFEF] hover:underline underline-offset-4 decoration-[#D8B47A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
@@ -138,13 +131,6 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onScrollToSection })
             className="py-3 text-left text-sm font-medium text-[#F6EFEF]"
           >
             কালেকশন
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSectionClick('couple-quiz')}
-            className="py-3 text-left text-sm font-medium text-[#F6EFEF]"
-          >
-            কাপল পছন্দ কুইজ
           </button>
           <button
             type="button"

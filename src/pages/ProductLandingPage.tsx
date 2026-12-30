@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  Eye,
   Lock,
   Minus,
   Plus,
@@ -35,6 +36,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
     paymentSettings,
     addToCart,
     reviews,
+    products,
   } = useStore();
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState(
@@ -42,6 +44,14 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
   );
   const [quantity, setQuantity] = useState(1);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+
+  const otherProducts = useMemo(
+    () =>
+      products.filter(
+        (candidate) => candidate.active && candidate.id !== product.id,
+      ),
+    [products, product.id],
+  );
 
   const gallery = useMemo(() => {
     const imgs = product.gallery && product.gallery.length > 0 ? product.gallery : [product.image];
@@ -636,7 +646,66 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         </section>
       )}
 
-      {/* Section 7: Embedded Express Order Form */}
+      {/* Section 7: Other Products */}
+      {otherProducts.length > 0 && (
+        <section className="bg-[#150E11] border-y border-[#34252B]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
+              <div>
+                <p className="text-xs font-medium text-[#D8B47A] mb-1.5">আরও বেছে নিন</p>
+                <h2 className="font-serif-bn text-2xl sm:text-3xl font-semibold text-[#F6EFEF]">
+                  অন্যান্য পণ্য দেখুন
+                </h2>
+              </div>
+              <p className="text-sm text-[#9F8A90]">
+                আপনার পছন্দের আরও প্রিমিয়াম পণ্য দেখতে এখানে ক্লিক করুন।
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {otherProducts.map((candidate) => (
+                <article
+                  key={candidate.id}
+                  onClick={() => onNavigate(`#/product/${candidate.slug}`)}
+                  className="group bg-[#181114] border border-[#34252B] hover:border-[#D8B47A]/60 rounded-xl overflow-hidden cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40"
+                >
+                  <div className="aspect-[4/3] bg-[#22181C] overflow-hidden">
+                    <ImageWithFallback
+                      src={candidate.image}
+                      alt={candidate.name}
+                      className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="p-4">
+                    <p className="text-[11px] text-[#9F8A90]">{candidate.category}</p>
+                    <h3 className="mt-1 text-base font-semibold text-[#F6EFEF] group-hover:text-[#D8B47A] transition-colors leading-snug">
+                      {candidate.name}
+                    </h3>
+                    <div className="mt-3 pt-3 border-t border-[#34252B] flex items-center justify-between gap-3">
+                      <span className="font-mono tabular-nums text-base font-semibold text-[#D8B47A]">
+                        {formatBDT(candidate.price)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onNavigate(`#/product/${candidate.slug}`);
+                        }}
+                        className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold bg-[#8F2644] hover:bg-[#6F1C34] text-white rounded-md transition-colors cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        দেখুন
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Section 8: Embedded Express Order Form */}
       <section
         id="express-order"
         className="bg-[#150E11] border-t border-[#34252B] py-20 sm:py-28 scroll-mt-16"

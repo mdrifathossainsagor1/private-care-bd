@@ -5,6 +5,7 @@ import { useStore } from '../context/StoreContext';
 import { Order, OrderItem, PaymentMethod } from '../types';
 import { formatBDT, normalizeCouponCode } from '../utils/security';
 import { ZeroAdvanceBanner } from './ZeroAdvanceBanner';
+import { TurnstileWidget } from './TurnstileWidget';
 
 interface OrderFormProps {
   items: OrderItem[];
@@ -51,6 +52,8 @@ export const OrderForm: React.FC<OrderFormProps> = ({
   const [error, setError] = useState('');
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   // Sync saved profile if user opens checkout later with stored profile
   useEffect(() => {
@@ -134,6 +137,10 @@ export const OrderForm: React.FC<OrderFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!turnstileToken) {
+      setError('অনুগ্রহ করে নিরাপত্তা যাচাই সম্পন্ন হওয়া পর্যন্ত অপেক্ষা করুন।');
+      return;
+    }
     setSubmitting(true);
 
     const res = await placeOrder({
@@ -148,12 +155,15 @@ export const OrderForm: React.FC<OrderFormProps> = ({
       senderNumber: paymentMethod === 'cod' ? undefined : senderNumber,
       trxId: paymentMethod === 'cod' ? undefined : trxId,
       couponCode: appliedCouponCode || undefined,
+      turnstileToken,
       saveAddress,
     });
 
     setSubmitting(false);
     if (!res.ok || !res.order) {
       setError(res.error || 'অর্ডার সম্পন্ন করা যায়নি।');
+      setTurnstileToken(null);
+      setTurnstileResetKey((key) => key + 1);
       return;
     }
 
@@ -585,9 +595,11 @@ export const OrderForm: React.FC<OrderFormProps> = ({
         </div>
       )}
 
+      <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
+
       <button
         type="submit"
-        disabled={submitting || items.length === 0}
+        disabled={submitting || items.length === 0 || !turnstileToken}
         className="w-full h-12 px-5 bg-[#8F2644] hover:bg-[#6F1C34] border border-[#B03D5D]/40 disabled:opacity-50 text-white text-sm sm:text-base font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-[#8F2644]/25"
       >
         <span>

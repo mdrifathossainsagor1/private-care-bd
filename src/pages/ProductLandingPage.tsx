@@ -349,6 +349,14 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
               </button>
             </div>
 
+            <div className="flex items-start gap-2.5 rounded-lg border border-[#D8B47A]/35 bg-[#2A2117] px-3.5 py-3 text-xs leading-5 text-[#E8D8BD]">
+              <Truck className="w-4 h-4 text-[#D8B47A] shrink-0 mt-0.5" />
+              <p>
+                পণ্যটি রিটার্ন করার ক্ষেত্রে <strong className="text-[#F2C878]">১২০ টাকা</strong>{' '}
+                রিটার্ন ডেলিভারি চার্জ দিতেই হবে।
+              </p>
+            </div>
+
             <div className="grid grid-cols-2 gap-3 text-xs text-[#D4C3C7]">
               <div className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-[#D8B47A] shrink-0" />

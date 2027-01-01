@@ -152,7 +152,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
   };
 
   return (
-    <main className="min-h-screen bg-[#0F0A0C] pb-20 md:pb-0">
+    <main className="product-page-shell min-h-screen bg-[#0F0A0C] pb-20 md:pb-0">
       {/* Breadcrumb Bar */}
       <div className="bg-[#150E11] border-b border-[#34252B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-11 flex items-center justify-between gap-4 text-xs text-[#9F8A90]">
@@ -171,7 +171,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       </div>
 
       {/* Section 1: Landing-Page Style Hero Split */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-20 sm:pb-28">
+      <section className="product-hero-section max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-20 sm:pb-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Sticky Editorial Gallery */}
           <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-3">
@@ -211,7 +211,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
           </div>
 
           {/* Contiguous Purchase & Persuasion Module */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="product-purchase-module lg:col-span-6 space-y-6">
             <div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#9F8A90]">
                 <span>{product.category}</span>
@@ -342,7 +342,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
 
               <GoldSparkButton
                 onClick={scrollToOrder}
-                className="flex-1 h-12 px-6 bg-[#8F2644] hover:bg-[#6F1C34] border border-[#D8B47A]/40 text-white text-sm sm:text-base font-semibold rounded-md transition-all cursor-pointer shadow-lg shadow-[#8F2644]/25"
+                className="product-main-order-button flex-1 h-12 px-6 bg-[#8F2644] hover:bg-[#6F1C34] border border-[#D8B47A]/40 text-white text-sm sm:text-base font-semibold rounded-md transition-all cursor-pointer shadow-lg shadow-[#8F2644]/25"
               >
                 <span>ক্যাশ অন ডেলিভারিতে অর্ডার করুন</span>
                 <ArrowDown className="w-4 h-4" />
@@ -359,7 +359,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
               </button>
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-lg border border-[#D8B47A]/35 bg-[#2A2117] px-3.5 py-3 text-xs leading-5 text-[#E8D8BD]">
+            <div className="product-return-notice flex items-start gap-2.5 rounded-lg border border-[#D8B47A]/35 bg-[#2A2117] px-3.5 py-3 text-xs leading-5 text-[#E8D8BD]">
               <Truck className="w-4 h-4 text-[#D8B47A] shrink-0 mt-0.5" />
               <p>
                 পণ্যটি রিটার্ন করার ক্ষেত্রে <strong className="text-[#F2C878]">১২০ টাকা</strong>{' '}
@@ -388,7 +388,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       </section>
 
       {/* Section 2: What Customer Receives */}
-      <section className="bg-[#150E11] border-y border-[#34252B]">
+      <section className="product-light-section bg-[#150E11] border-y border-[#34252B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
           <div className="max-w-2xl mb-8">
             <p className="text-xs font-medium text-[#D8B47A] mb-1.5">অর্ডার করলে যা পাবেন</p>
@@ -486,7 +486,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       </section>
 
       {/* Section 3: Editorial Story & Numbered Benefits */}
-      <section className="bg-[#150E11] border-y border-[#34252B]">
+      <section className="product-burgundy-section bg-[#150E11] border-y border-[#34252B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
           <div className="max-w-2xl mb-12">
             <p className="text-xs font-medium text-[#D8B47A] mb-1.5">কেন এটি বিশেষ</p>
@@ -537,7 +537,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       </section>
 
       {/* Section 4: Ingredients & Usage Ritual */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
+      <section className="product-light-section max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="bg-[#181114] border border-[#34252B] rounded-2xl p-6 sm:p-8">
             <p className="text-xs font-medium text-[#D8B47A] mb-1.5">উপাদান ও যা থাকবে</p>
@@ -574,7 +574,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       </section>
 
       {/* Section 5: Interactive 3D Discreet Parcel Preview */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
+      <section className="product-light-section max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
         <DiscreetBox3D discreetLabel={product.discreetLabel} />
       </section>
 
@@ -648,7 +648,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
 
       {/* Section 7: Other Products */}
       {otherProducts.length > 0 && (
-        <section className="bg-[#150E11] border-y border-[#34252B]">
+        <section className="product-light-section bg-[#150E11] border-y border-[#34252B]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
               <div>
@@ -708,7 +708,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       {/* Section 8: Embedded Express Order Form */}
       <section
         id="express-order"
-        className="bg-[#150E11] border-t border-[#34252B] py-20 sm:py-28 scroll-mt-16"
+        className="product-order-section bg-[#150E11] border-t border-[#34252B] py-20 sm:py-28 scroll-mt-16"
       >
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-10">
@@ -774,7 +774,7 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
       </section>
 
       {/* Compact Mobile Sticky Bottom Order Bar (<= 60px) */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#150E11]/95 backdrop-blur-md border-t border-[#34252B] px-4 py-2.5 flex items-center justify-between gap-3">
+      <div className="product-mobile-order-bar md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#150E11]/95 backdrop-blur-md border-t border-[#34252B] px-4 py-2.5 flex items-center justify-between gap-3">
         <div>
           <p className="font-mono tabular-nums text-base font-semibold text-[#D8B47A] leading-tight">
             {formatBDT(orderTotal)}

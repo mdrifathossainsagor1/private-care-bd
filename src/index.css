@@ -188,6 +188,14 @@
     box-shadow: 0 20px 55px rgba(0, 0, 0, 0.38);
   }
 
+  .product-page-shell .product-purchase-module * {
+    color: #FFFFFF !important;
+  }
+
+  .product-page-shell .product-purchase-module [class*="bg-[#22181C]"] {
+    background-color: #22181C !important;
+  }
+
   .product-page-shell .product-main-order-button {
     background: #8F2644 !important;
     border-color: #D8B47A !important;
@@ -207,6 +215,17 @@
 
   .product-page-shell .product-return-notice strong {
     color: #8F2644 !important;
+  }
+
+  .product-page-shell .product-hero-section [class*="text-[#9F8A90]"],
+  .product-page-shell .product-hero-section [class*="text-[#D4C3C7]"],
+  .product-page-shell .product-hero-section [class*="text-[#D8B47A]"],
+  .product-page-shell .product-hero-section [class*="text-[#5CC899]"] {
+    color: #FFFFFF !important;
+  }
+
+  .product-page-shell > div:first-of-type * {
+    color: #FFFFFF !important;
   }
 
   .product-page-shell .product-light-section {
@@ -279,7 +298,11 @@
   }
 
   .product-page-shell .product-burgundy-section [class*="text-[#D8B47A]"] {
-    color: #FFDCA2 !important;
+    color: #FFFFFF !important;
+  }
+
+  .product-page-shell .product-burgundy-section * {
+    color: #FFFFFF !important;
   }
 
   .product-page-shell .product-order-section {
@@ -310,7 +333,11 @@
   }
 
   .product-page-shell .product-mobile-order-bar [class*="text-[#D8B47A]"] {
-    color: #FFDCA2 !important;
+    color: #FFFFFF !important;
+  }
+
+  .product-page-shell .product-mobile-order-bar * {
+    color: #FFFFFF !important;
   }
 
   .product-page-shell [class*="bg-[#0F0A0C]"] { background-color: #0F0A0C !important; }

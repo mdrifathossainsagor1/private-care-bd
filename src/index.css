@@ -192,6 +192,31 @@
     color: #FFFFFF !important;
   }
 
+  .product-page-shell .product-purchase-module h1,
+  .product-page-shell .product-purchase-module h1 *,
+  .product-page-shell .product-purchase-module > div > p.mt-3,
+  .product-page-shell .product-purchase-module > div > p.mt-3 * {
+    color: #FFFFFF !important;
+  }
+
+  .product-page-shell .product-purchase-module .product-return-notice,
+  .product-page-shell .product-purchase-module .product-return-notice * {
+    color: #4A351C !important;
+  }
+
+  .product-page-shell .product-purchase-module .product-return-notice strong {
+    color: #8F2644 !important;
+  }
+
+  .product-page-shell .product-purchase-module [class*="bg-gradient-to-r"],
+  .product-page-shell .product-purchase-module [class*="bg-gradient-to-r"] * {
+    color: #4A351C !important;
+  }
+
+  .product-page-shell .product-purchase-module [class*="bg-gradient-to-r"] [class*="text-[#A84460]"] {
+    color: #8F2644 !important;
+  }
+
   .product-page-shell .product-purchase-module [class*="bg-[#22181C]"] {
     background-color: #22181C !important;
   }
